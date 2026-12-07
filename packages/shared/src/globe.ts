@@ -1,6 +1,7 @@
 /**
- * Mode « Tour du monde » : une carte du monde en boucle, des cartes de transport pour se
- * déplacer, et des photos-souvenirs à acheter (10 pièces) dans les destinations à la une.
+ * Mode « Tour du monde » : une carte du monde en boucle (le Pacifique relie l'Asie aux Amériques),
+ * des cartes de transport pour se déplacer, et des photos-souvenirs à acheter (10 pièces) en
+ * s'arrêtant sur les destinations à la une.
  * Le plus de photos gagne (les pièces départagent).
  */
 
@@ -49,42 +50,52 @@ export const DESTINATIONS: Destination[] = [
   { name: "Canada", flag: "🇨🇦", photos: ["Sirop d'érable", "Chutes du Niagara", "Chemises à carreaux"] },
 ];
 
-/** Étapes du tour : départ (France), puis chaque destination dans l'ordre, et retour. */
+/**
+ * Étapes du tour, d'ouest en est comme sur un vrai globe : départ (France), l'Afrique, l'Asie,
+ * l'Océanie, puis on traverse le Pacifique (la carte boucle : x = 1000 rejoint x = 0) vers les
+ * Amériques, et on revient en Europe par l'Atlantique. Une abscisse au-delà de 1000 continue
+ * de l'autre côté de la carte.
+ */
 const WAYPOINTS: { x: number; y: number; destination?: number; between: string[] }[] = [
-  { x: 480, y: 100, between: ["aeroport", "boulot"] }, // Départ : Paris
-  { x: 600, y: 120, destination: 0, between: ["surprise", "gare"] },
-  { x: 430, y: 215, destination: 1, between: ["boutique", "unvstous"] },
-  { x: 600, y: 232, destination: 2, between: ["boulot", "port", "surprise"] },
-  { x: 650, y: 425, destination: 3, between: ["gare", "unvstous"] },
-  { x: 730, y: 250, destination: 4, between: ["aeroport", "boulot"] },
-  { x: 810, y: 330, destination: 5, between: ["surprise", "boutique"] },
-  { x: 935, y: 150, destination: 6, between: ["gare", "boulot", "unvstous"] },
-  { x: 885, y: 445, destination: 7, between: ["port", "surprise", "boulot", "gare"] },
-  { x: 370, y: 405, destination: 8, between: ["boutique", "surprise"] },
-  { x: 220, y: 285, destination: 9, between: ["aeroport", "unvstous"] },
-  { x: 120, y: 170, destination: 10, between: ["boulot", "surprise"] },
-  { x: 300, y: 90, destination: 11, between: ["port", "boutique", "boulot"] },
+  { x: 480, y: 100, between: ["aeroport", "boulot"] }, // 0 Départ : Paris
+  { x: 600, y: 120, destination: 0, between: ["surprise", "gare"] }, // 1 Italie
+  { x: 600, y: 232, destination: 2, between: ["boulot", "port", "surprise"] }, // 2 Égypte
+  { x: 650, y: 425, destination: 3, between: ["gare", "unvstous"] }, // 3 Madagascar
+  { x: 730, y: 250, destination: 4, between: ["aeroport", "boulot"] }, // 4 Inde
+  { x: 810, y: 330, destination: 5, between: ["surprise", "boutique"] }, // 5 Singapour
+  { x: 885, y: 445, destination: 7, between: ["gare", "boulot", "unvstous"] }, // 6 Australie
+  { x: 935, y: 150, destination: 6, between: ["port", "surprise", "boulot", "gare"] }, // 7 Japon → Pacifique Nord
+  { x: 300, y: 90, destination: 11, between: ["boulot", "surprise"] }, // 8 Canada
+  { x: 120, y: 170, destination: 10, between: ["aeroport", "unvstous"] }, // 9 États-Unis
+  { x: 220, y: 285, destination: 9, between: ["boutique", "surprise"] }, // 10 Mexique
+  { x: 370, y: 405, destination: 8, between: ["port", "boulot", "surprise"] }, // 11 Brésil → Atlantique
+  { x: 430, y: 215, destination: 1, between: ["boutique", "unvstous"] }, // 12 Maroc
 ];
 
-/** Points de passage du trajet entre deux étapes (route du Sud entre l'Australie et le Brésil, Atlantique Nord au retour). */
+/** Points de passage du trajet qui arrive à l'étape d'indice donné (x > 1000 : de l'autre côté de la carte). */
 const DETOURS: Record<number, { x: number; y: number }[]> = {
-  8: [{ x: 975, y: 290 }],
-  9: [{ x: 830, y: 520 }, { x: 570, y: 535 }, { x: 430, y: 490 }],
-  0: [{ x: 390, y: 45 }],
+  8: [{ x: 1010, y: 120 }, { x: 1150, y: 60 }],
 };
 
 /**
  * Raccourcis : des chemins de traverse entre deux étapes du tour (indice de l'étape dans
  * WAYPOINTS), avec les cases qui les jalonnent. Ils créent les embranchements du réseau.
+ * `wrap` : le chemin part vers l'est et traverse le bord de la carte (le Pacifique).
  */
-const SHORTCUTS: { from: number; to: number; kinds: SpaceKind[]; via?: { x: number; y: number } }[] = [
-  { from: 1, to: 3, kinds: ["boulot", "surprise"], via: { x: 680, y: 170 } }, // Méditerranée : Italie → Égypte
-  { from: 2, to: 9, kinds: ["port", "surprise", "boulot", "unvstous"], via: { x: 380, y: 310 } }, // Atlantique Sud : Maroc → Brésil
-  { from: 5, to: 7, kinds: ["gare", "surprise", "boutique"], via: { x: 780, y: 150 } }, // Chine : Inde → Japon
-  { from: 6, to: 8, kinds: ["boulot", "gare"], via: { x: 830, y: 410 } }, // Singapour → Australie
-  { from: 10, to: 12, kinds: ["surprise", "gare"], via: { x: 290, y: 200 } }, // Mexique → Canada
-  { from: 4, to: 6, kinds: ["unvstous", "surprise", "boulot"], via: { x: 730, y: 395 } }, // Océan Indien : Madagascar → Singapour
+const SHORTCUTS: { from: number; to: number; kinds: SpaceKind[]; via?: { x: number; y: number }; wrap?: boolean }[] = [
+  { from: 1, to: 12, kinds: ["boulot", "surprise"], via: { x: 520, y: 175 } }, // Méditerranée : Italie → Maroc
+  { from: 2, to: 4, kinds: ["gare", "surprise", "boutique"], via: { x: 690, y: 205 } }, // Moyen-Orient : Égypte → Inde
+  { from: 5, to: 7, kinds: ["gare", "boulot"], via: { x: 860, y: 240 } }, // Chine : Singapour → Japon
+  { from: 3, to: 6, kinds: ["unvstous", "surprise", "boulot"], via: { x: 770, y: 480 } }, // Océan Indien : Madagascar → Australie
+  { from: 6, to: 10, kinds: ["port", "surprise", "boulot", "unvstous"], via: { x: 1060, y: 420 }, wrap: true }, // Pacifique Sud : Australie → Mexique
+  { from: 0, to: 8, kinds: ["port", "surprise", "boutique"], via: { x: 390, y: 45 } }, // Atlantique Nord : Paris → Canada
 ];
+
+/** Écart entre deux points de la carte, en tenant compte de la boucle est-ouest. */
+export function globeGap(a: { x: number; y: number }, b: { x: number; y: number }): number {
+  const dx = Math.abs(a.x - b.x);
+  return Math.hypot(Math.min(dx, 1000 - dx), a.y - b.y);
+}
 
 function buildMap(): GlobeSpace[] {
   const spaces: GlobeSpace[] = [];
@@ -104,7 +115,7 @@ function buildMap(): GlobeSpace[] {
       const a = path[seg]!;
       const b = path[seg + 1]!;
       const t = d / lengths[seg]!;
-      spaces.push({ id: spaces.length, kind, x: Math.round(a.x + (b.x - a.x) * t), y: Math.round(a.y + (b.y - a.y) * t), next: [] });
+      spaces.push({ id: spaces.length, kind, x: Math.round(a.x + (b.x - a.x) * t) % 1000, y: Math.round(a.y + (b.y - a.y) * t), next: [] });
       return spaces.length - 1;
     });
   };
@@ -114,7 +125,10 @@ function buildMap(): GlobeSpace[] {
     stops.push(spaces.length);
     spaces.push({ id: spaces.length, kind: i === 0 ? "depart" : "destination", x: w.x, y: w.y, destination: w.destination, next: [] });
     const next = WAYPOINTS[(i + 1) % WAYPOINTS.length]!;
-    between.push(along([{ x: w.x, y: w.y }, ...(DETOURS[(i + 1) % WAYPOINTS.length] ?? []), { x: next.x, y: next.y }], w.between as SpaceKind[]));
+    const detour = DETOURS[(i + 1) % WAYPOINTS.length] ?? [];
+    // Arrivée de l'autre côté de la carte : on continue vers l'est (x + 1000).
+    const nx = detour.some((d) => d.x >= 1000) ? next.x + 1000 : next.x;
+    between.push(along([{ x: w.x, y: w.y }, ...detour, { x: nx, y: next.y }], w.between as SpaceKind[]));
   });
   WAYPOINTS.forEach((_, i) => {
     const chain = [stops[i]!, ...between[i]!, stops[(i + 1) % WAYPOINTS.length]!];
@@ -124,7 +138,7 @@ function buildMap(): GlobeSpace[] {
   for (const sc of SHORTCUTS) {
     const a = spaces[stops[sc.from]!]!;
     const b = spaces[stops[sc.to]!]!;
-    const ids = along([{ x: a.x, y: a.y }, ...(sc.via ? [sc.via] : []), { x: b.x, y: b.y }], sc.kinds);
+    const ids = along([{ x: a.x, y: a.y }, ...(sc.via ? [sc.via] : []), { x: sc.wrap ? b.x + 1000 : b.x, y: b.y }], sc.kinds);
     const chain = [a.id, ...ids, b.id];
     for (let k = 0; k < chain.length - 1; k++) link(chain[k]!, chain[k + 1]!);
   }

@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { CELL_INFO, PLAYER_COLORS, TEAMS, type Board, type BoardState, type DieRoll, type PublicPlayer } from "@rzparty/shared";
 import { buildAvatar3D, disposeObject } from "./avatar3d.ts";
+import { releaseRenderer } from "./kit3d.ts";
 
 const STEP_MS = 330;
 const CELL_RADIUS = 0.56;
@@ -193,10 +194,18 @@ export class BoardScene {
     this.resize();
 
     let last = performance.now();
-    this.renderer.setAnimationLoop((now) => {
+    let failures = 0;
+    this.renderer.setAnimationLoop(() => {
+      const now = performance.now();
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      this.tick(now, dt);
+      if (!this.host.clientWidth) return;
+      // Une erreur d'animation ne doit pas figer le plateau.
+      try {
+        this.tick(now, dt);
+      } catch (err) {
+        if (failures++ < 3) console.error("Animation du plateau", err);
+      }
       this.renderer.render(this.scene, this.camera);
     });
   }
@@ -609,12 +618,11 @@ export class BoardScene {
   }
 
   destroy(): void {
-    this.renderer.setAnimationLoop(null);
     this.observer.disconnect();
     this.dieGeo.dispose();
     for (const m of this.faceMats.values()) (m.map?.dispose(), m.dispose());
     disposeObject(this.scene);
-    this.renderer.dispose();
+    releaseRenderer(this.renderer);
     this.renderer.domElement.remove();
   }
 }

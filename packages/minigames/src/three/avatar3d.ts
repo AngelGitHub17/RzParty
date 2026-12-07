@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { AVATAR_COLORS, type Avatar } from "@rzparty/shared";
+import { avatarHex, type Avatar } from "@rzparty/shared";
 
 /**
  * Avatar RzParty en 3D, construit uniquement avec des formes simples (sphères, capsules…) :
@@ -59,7 +59,24 @@ interface Head {
   top: number;
 }
 
-function buildBodyAndHead(avatar: Avatar, bodyColor: THREE.Color): { group: THREE.Group; head: Head } {
+/** Le corps, pour poser les motifs : rayon à une hauteur donnée (corps rond), ou boîte (corps carré). */
+interface Torso {
+  bottom: number;
+  top: number;
+  radiusAt(y: number): number;
+  box?: { w: number; d: number; y: number; h: number };
+}
+
+const capsuleTorso = (cy: number, half: number, r: number): Torso => ({
+  bottom: cy - half - r,
+  top: cy + half + r,
+  radiusAt: (y) => {
+    const dy = Math.max(0, Math.abs(y - cy) - half);
+    return Math.sqrt(Math.max(0, r * r - dy * dy));
+  },
+});
+
+function buildBodyAndHead(avatar: Avatar, bodyColor: THREE.Color): { group: THREE.Group; head: Head; torso: Torso } {
   const group = new THREE.Group();
   const mat = toon(bodyColor);
   const sphereHead = (y: number, r: number): Head => ({
@@ -74,12 +91,16 @@ function buildBodyAndHead(avatar: Avatar, bodyColor: THREE.Color): { group: THRE
     case "grand": {
       group.add(outlined(place(new THREE.Mesh(new THREE.CapsuleGeometry(0.19, 0.3, 8, 24), mat), 0, 0.36, 0)));
       group.add(outlined(place(new THREE.Mesh(new THREE.SphereGeometry(0.23, 32, 24), mat), 0, 0.86, 0)));
-      return { group, head: sphereHead(0.86, 0.23) };
+      return { group, head: sphereHead(0.86, 0.23), torso: capsuleTorso(0.36, 0.15, 0.19) };
     }
     case "carre": {
       group.add(outlined(place(new THREE.Mesh(new RoundedBoxGeometry(0.52, 0.44, 0.42, 4, 0.1), mat), 0, 0.24, 0)));
       group.add(outlined(place(new THREE.Mesh(new RoundedBoxGeometry(0.56, 0.5, 0.48, 4, 0.14), mat), 0, 0.74, 0)));
-      return { group, head: { y: 0.74, r: 0.27, surface: () => 0.24, neck: 0.48, top: 0.99 } };
+      return {
+        group,
+        head: { y: 0.74, r: 0.27, surface: () => 0.24, neck: 0.48, top: 0.99 },
+        torso: { bottom: 0.02, top: 0.46, radiusAt: () => 0.24, box: { w: 0.52, d: 0.42, y: 0.24, h: 0.44 } },
+      };
     }
     case "poire": {
       const profile = [
@@ -93,12 +114,19 @@ function buildBodyAndHead(avatar: Avatar, bodyColor: THREE.Color): { group: THRE
       ];
       group.add(outlined(new THREE.Mesh(new THREE.LatheGeometry(profile, 32), mat)));
       group.add(outlined(place(new THREE.Mesh(new THREE.SphereGeometry(0.22, 32, 24), mat), 0, 0.8, 0)));
-      return { group, head: sphereHead(0.8, 0.22) };
+      const radiusAt = (y: number) => {
+        for (let i = 1; i < profile.length; i++) {
+          const a = profile[i - 1]!, b = profile[i]!;
+          if (y <= b.y) return a.x + ((b.x - a.x) * (y - a.y)) / Math.max(1e-6, b.y - a.y);
+        }
+        return 0;
+      };
+      return { group, head: sphereHead(0.8, 0.22), torso: { bottom: 0, top: 0.6, radiusAt } };
     }
     default: {
       group.add(outlined(place(new THREE.Mesh(new THREE.CapsuleGeometry(0.25, 0.14, 8, 24), mat), 0, 0.32, 0)));
       group.add(outlined(place(new THREE.Mesh(new THREE.SphereGeometry(0.28, 32, 24), mat), 0, 0.8, 0)));
-      return { group, head: sphereHead(0.8, 0.28) };
+      return { group, head: sphereHead(0.8, 0.28), torso: capsuleTorso(0.32, 0.07, 0.25) };
     }
   }
 }
@@ -123,7 +151,12 @@ function buildFace(avatar: Avatar, head: Head, sleepy: boolean): THREE.Group {
   const kind = sleepy ? "endormis" : avatar.eyes;
   for (const side of [-1, 1]) {
     const x = side * ex;
-    if (kind === "joyeux") {
+    if (kind === "etoiles") {
+      const star = new THREE.Mesh(new THREE.ShapeGeometry(starShape(0.055 * s, 0.024 * s)), flat(0xffd23f));
+      const back = new THREE.Mesh(new THREE.ShapeGeometry(starShape(0.068 * s, 0.032 * s)), flat(INK));
+      onFace(back, x, ey, 0.006);
+      onFace(star, x, ey, 0.01);
+    } else if (kind === "joyeux") {
       onFace(arc(0.035 * s, 0.009 * s, 0, Math.PI, INK), x, ey - 0.01 * s, 0.01);
     } else if (kind === "endormis") {
       onFace(arc(0.035 * s, 0.009 * s, Math.PI, Math.PI, INK), x, ey + 0.01 * s, 0.01);
@@ -135,6 +168,13 @@ function buildFace(avatar: Avatar, head: Head, sleepy: boolean): THREE.Group {
       const pupil = new THREE.Mesh(new THREE.SphereGeometry((big ? 0.018 : 0.024) * s, 16, 12), flat(INK));
       pupil.scale.z = 0.5;
       onFace(pupil, x + (kind === "malicieux" ? 0.012 * s : 0.006 * s), ey - 0.01 * s, (big ? 0.03 : 0.022) * s);
+      if (kind === "cils") {
+        for (const k of [-1, 0, 1]) {
+          const lash = new THREE.Mesh(new THREE.BoxGeometry(0.008 * s, 0.035 * s, 0.008), flat(INK));
+          lash.rotation.z = -(k + side * 0.6) * 0.45;
+          onFace(lash, x + k * 0.022 * s, ey + 0.07 * s, 0.012);
+        }
+      }
       if (kind === "malicieux") {
         const brow = new THREE.Mesh(new THREE.BoxGeometry(0.08 * s, 0.016 * s, 0.01), flat(INK));
         brow.rotation.z = side * -0.25;
@@ -169,6 +209,19 @@ function buildFace(avatar: Avatar, head: Head, sleepy: boolean): THREE.Group {
       case "neutre":
         onFace(new THREE.Mesh(new THREE.BoxGeometry(0.08 * s, 0.014 * s, 0.01), flat(INK)), 0, my);
         break;
+      case "dents": {
+        onFace(arc(0.05 * s, 0.009 * s, Math.PI, Math.PI, INK), 0, my + 0.03 * s, 0.01);
+        for (const side of [-1, 1]) onFace(new THREE.Mesh(new THREE.BoxGeometry(0.022 * s, 0.03 * s, 0.012), flat(0xffffff)), side * 0.012 * s, my - 0.028 * s, 0.012);
+        break;
+      }
+      case "bisou": {
+        for (const dy of [0.012, -0.012]) {
+          const lip = new THREE.Mesh(new THREE.SphereGeometry(0.018 * s, 14, 10), flat(0xff6b8b));
+          lip.scale.set(1.1, 0.8, 0.5);
+          onFace(lip, 0.005 * s, my + dy * s, 0.01);
+        }
+        break;
+      }
       case "langue": {
         onFace(arc(0.05 * s, 0.009 * s, Math.PI, Math.PI, INK), 0, my + 0.03 * s, 0.01);
         const tongue = new THREE.Mesh(new THREE.SphereGeometry(0.022 * s, 16, 12), flat(0xff7a8a));
@@ -248,6 +301,35 @@ function buildHat(avatar: Avatar, head: Head, accent: THREE.Color): THREE.Object
       g.rotation.set(0, 0.6, -0.4);
       return g;
     }
+    case "haut": {
+      const top = square ? head.top : head.top - r * 0.12;
+      g.add(outlined(place(new THREE.Mesh(new THREE.CylinderGeometry(r * 0.95, r * 0.95, 0.025, 32), mat), 0, top, 0)));
+      g.add(outlined(place(new THREE.Mesh(new THREE.CylinderGeometry(r * 0.6, r * 0.62, r * 0.95, 32), mat), 0, top + r * 0.48, 0)));
+      g.add(place(new THREE.Mesh(new THREE.CylinderGeometry(r * 0.625, r * 0.635, r * 0.2, 32), toon(accent.clone().multiplyScalar(0.55))), 0, top + r * 0.14, 0));
+      g.rotation.z = -0.08;
+      return g;
+    }
+    case "chat":
+    case "cornes": {
+      const cat = avatar.hat === "chat";
+      for (const side of [-1, 1]) {
+        const ear = new THREE.Group();
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(r * (cat ? 0.3 : 0.14), r * (cat ? 0.55 : 0.42), cat ? 4 : 16), mat);
+        if (cat) cone.rotation.y = Math.PI / 4;
+        ear.add(outlined(cone));
+        if (cat) {
+          const inner = new THREE.Mesh(new THREE.ConeGeometry(r * 0.16, r * 0.36, 4), toon(0xff9bb0));
+          inner.rotation.y = Math.PI / 4;
+          inner.scale.z = 0.3;
+          ear.add(place(inner, 0, -r * 0.04, r * 0.12));
+        }
+        ear.rotation.z = -side * (cat ? 0.35 : 0.55);
+        const ex = side * r * (cat ? 0.6 : 0.48);
+        const ey = square ? head.top + r * 0.12 : head.y + Math.sqrt(Math.max(0, r * r - ex * ex)) * 0.92 + r * 0.12;
+        g.add(place(ear, ex, ey, 0));
+      }
+      return g;
+    }
     case "feuille": {
       const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.01, r * 0.4, 8), toon(0x4f8a2b));
       g.add(place(stem, 0, head.top + r * 0.18, 0));
@@ -262,7 +344,7 @@ function buildHat(avatar: Avatar, head: Head, accent: THREE.Color): THREE.Object
   }
 }
 
-function buildExtra(avatar: Avatar, head: Head, accent: THREE.Color, body: THREE.Color): THREE.Object3D | null {
+function buildExtra(avatar: Avatar, head: Head, accent: THREE.Color, body: THREE.Color, torso: Torso): THREE.Object3D | null {
   const s = head.r / 0.27;
   const g = new THREE.Group();
   switch (avatar.extra) {
@@ -293,6 +375,18 @@ function buildExtra(avatar: Avatar, head: Head, accent: THREE.Color, body: THREE
       }
       return g;
     }
+    case "cape": {
+      const height = Math.max(0.3, head.neck - 0.03);
+      // La cape tombe des épaules et s'écarte autour du corps, quelle que soit sa forme.
+      let widest = 0;
+      for (let k = 0; k <= 10; k++) widest = Math.max(widest, torso.radiusAt(torso.bottom + ((torso.top - torso.bottom) * k) / 10));
+      if (torso.box) widest = Math.hypot(torso.box.w, torso.box.d) / 2;
+      const shoulders = torso.box ? widest * 0.85 : Math.max(0.12, torso.radiusAt(head.neck - 0.04)) + 0.05;
+      const cape = new THREE.Mesh(new THREE.CylinderGeometry(shoulders, widest + 0.07, height, 32, 1, true, Math.PI / 2 + 0.25, Math.PI - 0.5), toon(accent));
+      (cape.material as THREE.Material).side = THREE.DoubleSide;
+      g.add(place(cape, 0, 0.03 + height / 2, -0.02));
+      return g;
+    }
     case "papillon": {
       for (const side of [-1, 1]) {
         const lobe = new THREE.Mesh(new THREE.ConeGeometry(0.05 * s, 0.09 * s, 12), toon(accent));
@@ -308,17 +402,84 @@ function buildExtra(avatar: Avatar, head: Head, accent: THREE.Color, body: THREE
   }
 }
 
+/** Étoile à 5 branches (yeux étoilés). */
+function starShape(outer: number, inner: number): THREE.Shape {
+  const shape = new THREE.Shape();
+  for (let i = 0; i < 10; i++) {
+    const a = Math.PI / 2 + (i * Math.PI) / 5;
+    const r = i % 2 ? inner : outer;
+    if (i) shape.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    else shape.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  return shape;
+}
+
+/** Motif du corps : ventre clair, taches ou rayures (couleur d'accent). */
+function buildPattern(avatar: Avatar, torso: Torso, accent: THREE.Color, body: THREE.Color): THREE.Object3D | null {
+  const kind = avatar.pattern ?? "aucun";
+  if (kind === "aucun") return null;
+  const g = new THREE.Group();
+  const h = torso.top - torso.bottom;
+  const at = (f: number) => torso.bottom + h * f;
+  if (kind === "ventre") {
+    const y = at(0.42);
+    const belly = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), toon(body.clone().lerp(new THREE.Color(0xffffff), 0.5)));
+    const r = torso.box ? 0.17 : torso.radiusAt(y) * 0.68;
+    belly.scale.set(r, h * 0.3, 0.05);
+    // Posé devant la partie la plus bombée du ventre, pour ne pas s'enfoncer dans un corps évasé.
+    let front = 0;
+    for (let k = -3; k <= 3; k++) front = Math.max(front, torso.radiusAt(y + (k / 3) * h * 0.3));
+    g.add(place(belly, 0, y, (torso.box ? torso.box.d / 2 : front) - 0.02));
+    return g;
+  }
+  const mat = toon(accent);
+  if (kind === "rayures") {
+    for (const f of [0.28, 0.5, 0.72]) {
+      const y = at(f);
+      if (torso.box) {
+        const band = new THREE.Mesh(new THREE.BoxGeometry(torso.box.w + 0.012, 0.05, torso.box.d + 0.012), mat);
+        g.add(place(band, 0, y, 0));
+      } else {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(torso.radiusAt(y) - 0.004, 0.024, 8, 40), mat);
+        ring.rotation.x = Math.PI / 2;
+        g.add(place(ring, 0, y, 0));
+      }
+    }
+    return g;
+  }
+  // Taches : de petites pastilles posées sur le corps, devant et sur les côtés.
+  const spots: [number, number, number][] = [[-0.5, 0.35, 0.055], [0.6, 0.55, 0.045], [0.1, 0.7, 0.04], [-0.15, 0.2, 0.04], [1.6, 0.4, 0.05], [-1.7, 0.55, 0.045], [2.8, 0.45, 0.05]];
+  for (const [angle, f, size] of spots) {
+    const y = at(f);
+    const spot = new THREE.Mesh(new THREE.SphereGeometry(size, 14, 10), mat);
+    spot.scale.z = 0.35;
+    if (torso.box) {
+      const front = Math.abs(angle) < 1;
+      spot.position.set(front ? angle * 0.3 : Math.sign(angle) * torso.box.w / 2, y, front ? torso.box.d / 2 : 0);
+      if (!front) spot.rotation.y = Math.PI / 2;
+    } else {
+      const r = torso.radiusAt(y);
+      spot.position.set(Math.sin(angle) * r, y, Math.cos(angle) * r);
+      spot.rotation.y = angle;
+    }
+    g.add(spot);
+  }
+  return g;
+}
+
 /** Construit le pion 3D d'un avatar. `bot` ajoute une antenne. */
 export function buildAvatar3D(avatar: Avatar, opts: { bot?: boolean; sleepy?: boolean } = {}): THREE.Group {
   const root = new THREE.Group();
-  const bodyColor = new THREE.Color(AVATAR_COLORS[avatar.body]?.hex ?? "#999999");
-  const accent = new THREE.Color(AVATAR_COLORS[avatar.accent]?.hex ?? "#F7C21B");
-  const { group, head } = buildBodyAndHead(avatar, bodyColor);
+  const bodyColor = new THREE.Color(avatarHex(avatar.body));
+  const accent = new THREE.Color(avatarHex(avatar.accent, "#F7C21B"));
+  const { group, head, torso } = buildBodyAndHead(avatar, bodyColor);
   root.add(group);
+  const pattern = buildPattern(avatar, torso, accent, bodyColor);
+  if (pattern) root.add(pattern);
   root.add(buildFace(avatar, head, Boolean(opts.sleepy)));
   const hat = buildHat(avatar, head, accent);
   if (hat) root.add(hat);
-  const extra = buildExtra(avatar, head, accent, bodyColor);
+  const extra = buildExtra(avatar, head, accent, bodyColor, torso);
   if (extra) root.add(extra);
   if (opts.bot) {
     const stalk = place(new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.16, 8), toon(INK)), -0.1, head.top + 0.06, 0);

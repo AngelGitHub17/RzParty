@@ -1755,6 +1755,69 @@ a {
   width: 34px;
   height: 34px;
 }
+.swatch--rainbow {
+  background: conic-gradient(#f0483e, #f7c21b, #7bcb3a, #18bdbd, #2f7bef, #9257e8, #f45fae, #f0483e);
+}
+.editor__options,
+.editor__sections {
+  display: grid;
+  gap: 14px;
+}
+.spectrum {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 10px;
+  border-radius: 14px;
+  background: var(--surface-2, #f3f6fb);
+}
+.spectrum[hidden] {
+  display: none;
+}
+.spectrum__box {
+  position: relative;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 0 0 2px var(--line);
+}
+.spectrum__canvas {
+  display: block;
+  width: 100%;
+  height: 120px;
+  cursor: crosshair;
+}
+.spectrum__marker {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  border-radius: 50%;
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 2px var(--ink), 0 2px 6px rgb(0 0 0 / 0.3);
+  pointer-events: none;
+}
+.spectrum__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.9rem;
+}
+.spectrum__sat {
+  flex: 1;
+  accent-color: var(--ink);
+}
+.spectrum__hex {
+  font-family: ui-monospace, monospace;
+  font-weight: 700;
+}
+.spectrum__native {
+  width: 44px;
+  height: 30px;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
 
 .thumbs {
   display: grid;
@@ -4404,6 +4467,31 @@ button.quiz__option {
 .globe--pad .globe__map-box.has-3d > .globe__map {
   position: absolute;
   inset: 0;
+}
+.globe__map-box .stage3d__canvas {
+  cursor: grab;
+}
+.globe__map-box .stage3d__canvas:active {
+  cursor: grabbing;
+}
+.globe3d__hint {
+  position: absolute;
+  left: 50%;
+  bottom: 0.6rem;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 0.3rem 0.8rem;
+  border-radius: 999px;
+  background: rgb(13 20 51 / 0.7);
+  color: #fff;
+  font-size: 0.8rem;
+  text-align: center;
+  pointer-events: none;
+  max-width: calc(100% - 1.5rem);
+  transition: opacity 0.6s;
+}
+.mode3d.is-dragged .globe3d__hint {
+  opacity: 0;
 }
 
 /* Règles des pseudos */

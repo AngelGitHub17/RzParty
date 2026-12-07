@@ -139,4 +139,23 @@ describe("mode Île aux défis", () => {
     }
     expect(chosePath).toBe(true);
   }, 240_000);
+  it("les éruptions se cumulent : une case Éruption pendant une éruption ajoute −4 au lieu de faire reculer", () => {
+    const { room } = setup(4);
+    const game = room.game as unknown as { cells: string[]; pawns: Map<string, { cell: number; volcano: number | null }>; eruption: number; land(id: string): void; dispose(): void };
+    const id = room.players[0]!.id;
+    const pawn = game.pawns.get(id)!;
+    const eruptions = game.cells.map((c, i) => (c === "eruption" ? i : -1)).filter((i) => i >= 0);
+    expect(eruptions.length).toBeGreaterThanOrEqual(1);
+    game.eruption = 1;
+    pawn.cell = eruptions[0]!;
+    game.land(id);
+    expect(game.eruption).toBe(2);
+    expect(pawn.cell).toBe(eruptions[0]);
+    // Une autre case spéciale fait alors reculer de 8.
+    const special = game.cells.findIndex((c, i) => i > 20 && c !== "vide" && c !== "eruption" && c !== "depart");
+    pawn.cell = special;
+    game.land(id);
+    expect(pawn.cell).toBe(special - 8);
+    game.dispose();
+  });
 });

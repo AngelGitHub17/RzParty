@@ -44,6 +44,10 @@ export class GlobeScene {
   private optKey = "";
   private shownMove = -1;
   private camDir = new THREE.Vector3(0, 0.3, 1).normalize();
+  /** Le joueur a tourné le globe à la main : la caméra ne suit plus le pion jusqu'à cette date. */
+  private manualUntil = 0;
+  private zoom = 1;
+  private lastTurnKey = "";
 
   constructor(host: HTMLElement, private readonly wide: boolean, private readonly art: GlobeArt, private readonly onMove: (space: number) => void) {
     this.stage = new Stage3D(host, { fov: 38 });
@@ -60,6 +64,78 @@ export class GlobeScene {
     this.stage.scene.add(new THREE.Points(stars, new THREE.PointsMaterial({ color: 0xffffff, size: 0.25 })));
     this.globe.add(this.options, this.hot);
     this.stage.onTick((now) => this.tick(now));
+    this.setupDrag(host);
+  }
+
+  /** Glisser pour faire tourner le globe, molette ou pincement pour zoomer ; il revient seul sur le joueur ensuite. */
+  private setupDrag(host: HTMLElement): void {
+    const canvas = this.stage.canvas;
+    canvas.style.touchAction = "none";
+    const pointers = new Map<number, { x: number; y: number }>();
+    let moved = 0;
+    let pinch = 0;
+    canvas.addEventListener("pointerdown", (e) => {
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pointers.size === 1) moved = 0;
+      if (pointers.size === 2) {
+        const [a, b] = [...pointers.values()];
+        pinch = Math.hypot(a!.x - b!.x, a!.y - b!.y);
+      }
+    });
+    canvas.addEventListener("pointermove", (e) => {
+      const prev = pointers.get(e.pointerId);
+      if (!prev) return;
+      const dx = e.clientX - prev.x;
+      const dy = e.clientY - prev.y;
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pointers.size >= 2) {
+        const [a, b] = [...pointers.values()];
+        const d = Math.hypot(a!.x - b!.x, a!.y - b!.y);
+        if (pinch) this.zoomBy(pinch / d);
+        pinch = d;
+        moved += 10;
+        return;
+      }
+      moved += Math.abs(dx) + Math.abs(dy);
+      if (moved < 6) return;
+      if (moved >= 6 && !canvas.hasPointerCapture(e.pointerId)) canvas.setPointerCapture(e.pointerId);
+      const k = 3.2 / Math.max(200, canvas.clientWidth);
+      // Gauche-droite : autour de l'axe des pôles. Haut-bas : vers les pôles (sans les dépasser).
+      this.camDir.applyAxisAngle(UP, -dx * k);
+      const side = new THREE.Vector3().crossVectors(UP, this.camDir).normalize();
+      const next = this.camDir.clone().applyAxisAngle(side, dy * k);
+      if (Math.abs(next.y) < 0.92) this.camDir.copy(next);
+      this.camDir.normalize();
+      this.manualUntil = performance.now() + 9000;
+      host.classList.add("is-dragged");
+    });
+    const up = (e: PointerEvent) => {
+      pointers.delete(e.pointerId);
+      if (pointers.size < 2) pinch = 0;
+    };
+    canvas.addEventListener("pointerup", up);
+    canvas.addEventListener("pointercancel", up);
+    // Après un glisser, le relâchement ne doit pas choisir une case par erreur.
+    canvas.addEventListener("click", (e) => {
+      if (moved >= 6) e.stopImmediatePropagation();
+    }, true);
+    canvas.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      this.zoomBy(e.deltaY > 0 ? 1.1 : 1 / 1.1);
+    }, { passive: false });
+    canvas.addEventListener("dblclick", () => {
+      this.manualUntil = 0;
+      this.zoom = 1;
+    });
+    const hint = document.createElement("p");
+    hint.className = "globe3d__hint";
+    hint.textContent = "Fais glisser pour tourner le globe · molette ou pincement pour zoomer · double-clic pour recentrer";
+    host.append(hint);
+  }
+
+  private zoomBy(f: number): void {
+    this.zoom = Math.min(1.5, Math.max(0.6, this.zoom * f));
+    this.manualUntil = performance.now() + 9000;
   }
 
   private build(g: GlobeState): void {
@@ -140,6 +216,10 @@ export class GlobeScene {
     if (!this.built) this.build(g);
     const turn = g.turn;
     this.focus = turn?.playerId ?? null;
+    if ((this.focus ?? "") !== this.lastTurnKey) {
+      this.lastTurnKey = this.focus ?? "";
+      this.manualUntil = 0;
+    }
     // Les voyageurs.
     for (const [id, t] of this.people) {
       if (g.positions[id] === undefined) {
@@ -224,7 +304,7 @@ export class GlobeScene {
       let dir: THREE.Vector3;
       let hop = 0;
       if (t.path.length > 1) {
-        const f = (now - t.start) / STEP_MS;
+        const f = Math.max(0, (now - t.start) / STEP_MS);
         const k = Math.floor(f);
         if (k >= t.path.length - 1) {
           t.path = [];
@@ -244,16 +324,22 @@ export class GlobeScene {
     for (const c of this.options.children) c.scale.setScalar(1 + Math.sin(now / 200) * 0.08);
     // La caméra tourne autour du globe pour garder le joueur en vue.
     const f = this.focus ? this.people.get(this.focus) : null;
-    if (f) {
+    // Un déplacement en cours reprend la main sur la caméra.
+    const moving = f && f.path.length > 1;
+    if (moving) this.manualUntil = 0;
+    if (now < this.manualUntil) {
+      /* le joueur regarde où il veut */
+    } else if (f) {
+      if (this.zoom !== 1) this.zoom += (1 - this.zoom) * 0.05;
       const target = new THREE.Vector3(0, R, 0).applyQuaternion(f.anchor.quaternion).normalize();
       this.camDir.lerp(target, 0.04).normalize();
     } else {
       this.camDir.applyAxisAngle(UP, 0.002);
     }
     const portrait = this.stage.aspect < 1;
-    const dist = portrait ? 17 : this.wide ? 11.5 : 13;
+    const dist = (portrait ? 17 : this.wide ? 11.5 : 13) * this.zoom;
     const tilt = this.camDir.clone().add(new THREE.Vector3(0, 0.25, 0)).normalize();
-    this.stage.look(tilt.clone().multiplyScalar(dist), this.camDir.clone().multiplyScalar(R * 0.55), true);
+    this.stage.look(tilt.clone().multiplyScalar(dist), this.camDir.clone().multiplyScalar(R * 0.55 * Math.min(1, this.zoom)), true);
   }
 
   destroy(): void {

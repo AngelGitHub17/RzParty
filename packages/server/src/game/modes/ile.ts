@@ -299,7 +299,7 @@ export class IleGame extends BaseGame {
     const pawn = this.pawns.get(id)!;
     if (pawn.cell >= ILE_LAST_CELL && gateAfter(pawn.cell) < 0) return this.endTurn();
     const type = this.cells[pawn.cell]!;
-    const erupted = this.eruption > 0 && type !== "vide" && type !== "depart";
+    const erupted = this.eruption > 0 && type !== "vide" && type !== "depart" && type !== "eruption";
     if (erupted) {
       const n = ILE_ERUPTION_BACK * this.eruption;
       pawn.cell = Math.max(0, pawn.cell - n);

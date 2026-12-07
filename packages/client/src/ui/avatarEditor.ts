@@ -4,13 +4,18 @@ import {
   AVATAR_EYES,
   AVATAR_HATS,
   AVATAR_MOUTHS,
+  AVATAR_PATTERNS,
   AVATAR_SHAPES,
+  avatarHex,
+  hexHsl,
+  hslHex,
   MAX_NAME_LENGTH,
   randomAvatar,
   nameProblem,
   sanitizeName,
   NAME_RULES,
   type Avatar,
+  type AvatarColor,
   type ProfileStats,
 } from "@rzparty/shared";
 import { MINI_GAME_DEFINITIONS } from "@rzparty/minigames/catalog";
@@ -37,7 +42,7 @@ export interface EditorOptions {
   onSave(values: EditorValues): Promise<void>;
 }
 
-type OptionKey = "shape" | "eyes" | "mouth" | "hat" | "extra";
+type OptionKey = "shape" | "eyes" | "mouth" | "hat" | "extra" | "pattern";
 
 const SECTIONS: { key: OptionKey; label: string; table: Record<string, string> }[] = [
   { key: "shape", label: "Silhouette", table: AVATAR_SHAPES },
@@ -45,7 +50,146 @@ const SECTIONS: { key: OptionKey; label: string; table: Record<string, string> }
   { key: "mouth", label: "Bouche", table: AVATAR_MOUTHS },
   { key: "hat", label: "Chapeau", table: AVATAR_HATS },
   { key: "extra", label: "Accessoire", table: AVATAR_EXTRAS },
+  { key: "pattern", label: "Motif (couleur d'accent)", table: AVATAR_PATTERNS },
 ];
+
+interface ColorField {
+  el: HTMLElement;
+  sync(value: AvatarColor): void;
+}
+
+/**
+ * Choix d'une couleur : la palette, plus un spectre complet (teinte × luminosité, et un curseur de
+ * saturation) pour une couleur sur mesure.
+ */
+function colorField(label: string, initial: AvatarColor, pick: (c: AvatarColor) => void): ColorField {
+  let value = initial;
+  const W = 300;
+  const H = 120;
+  const custom = typeof initial === "string";
+  let hsl = hexHsl(avatarHex(initial));
+  if (hsl.s < 10) hsl = { ...hsl, s: 85 };
+  const canvas = h("canvas", { class: "spectrum__canvas", attrs: { width: W, height: H, "aria-label": `${label} : spectre de couleurs` } }) as HTMLCanvasElement;
+  const marker = h("span", { class: "spectrum__marker" });
+  const sat = h("input", { class: "spectrum__sat", attrs: { type: "range", min: 0, max: 100, value: hsl.s, "aria-label": "Saturation" } }) as HTMLInputElement;
+  const hexOut = h("output", { class: "spectrum__hex" });
+  const native = h("input", { class: "spectrum__native", attrs: { type: "color", "aria-label": "Couleur exacte", title: "Couleur exacte" } }) as HTMLInputElement;
+  const panel = h(
+    "div",
+    { class: "spectrum", attrs: custom ? {} : { hidden: "" } },
+    h("div", { class: "spectrum__box" }, canvas, marker),
+    h("label", { class: "spectrum__row" }, h("span", { text: "Saturation" }), sat),
+    h("div", { class: "spectrum__row" }, h("span", { text: "Couleur :" }), hexOut, native),
+  );
+  // Luminosité de haut (clair) en bas (foncé).
+  const lightAt = (y: number) => 88 - (y / H) * 70;
+  const yOfLight = (l: number) => ((88 - Math.max(18, Math.min(88, l))) / 70) * H;
+  const draw = () => {
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    for (let x = 0; x < W; x += 2) {
+      const grad = ctx.createLinearGradient(0, 0, 0, H);
+      for (let k = 0; k <= 4; k++) grad.addColorStop(k / 4, hslHex((x / W) * 360, hsl.s, lightAt((k / 4) * H)));
+      ctx.fillStyle = grad;
+      ctx.fillRect(x, 0, 2, H);
+    }
+  };
+  const showMarker = () => {
+    marker.style.left = `${(hsl.h / 360) * 100}%`;
+    marker.style.top = `${(yOfLight(hsl.l) / H) * 100}%`;
+    const hex = avatarHex(value);
+    marker.style.background = hex;
+    hexOut.textContent = hex;
+    native.value = hex.toLowerCase();
+  };
+  const choose = (hex: string) => {
+    value = hex;
+    showMarker();
+    pick(hex);
+    swatchList.forEach((b) => b.classList.remove("swatch--on"));
+    rainbow.classList.add("swatch--on");
+  };
+  const fromPointer = (e: PointerEvent) => {
+    const rect = canvas.getBoundingClientRect();
+    const x = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    const y = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+    hsl = { h: Math.round(x * 359), s: hsl.s, l: Math.round(lightAt(y * H)) };
+    choose(hslHex(hsl.h, hsl.s, hsl.l));
+  };
+  canvas.style.touchAction = "none";
+  canvas.addEventListener("pointerdown", (e) => {
+    canvas.setPointerCapture(e.pointerId);
+    fromPointer(e);
+  });
+  canvas.addEventListener("pointermove", (e) => {
+    if (canvas.hasPointerCapture(e.pointerId)) fromPointer(e);
+  });
+  sat.addEventListener("input", () => {
+    hsl = { ...hsl, s: Number(sat.value) };
+    draw();
+    choose(hslHex(hsl.h, hsl.s, hsl.l));
+  });
+  native.addEventListener("input", () => {
+    const hex = native.value.toUpperCase();
+    hsl = hexHsl(hex);
+    sat.value = String(hsl.s);
+    draw();
+    choose(hex);
+  });
+
+  const swatchList = AVATAR_COLORS.map((c, i) =>
+    h("button", {
+      class: "swatch",
+      style: { "--swatch": c.hex },
+      attrs: { type: "button", role: "radio", "aria-label": c.label, title: c.label },
+      on: {
+        click: () => {
+          value = i;
+          pick(i);
+          sync(i);
+        },
+      },
+    }),
+  );
+  const rainbow = h("button", {
+    class: "swatch swatch--rainbow",
+    attrs: { type: "button", "aria-label": "Couleur sur mesure (spectre)", title: "Sur mesure : tout le spectre" },
+    on: {
+      click: () => {
+        const open = panel.hidden;
+        panel.hidden = !open;
+        if (open) {
+          draw();
+          showMarker();
+        }
+      },
+    },
+  });
+  function sync(v: AvatarColor): void {
+    value = v;
+    swatchList.forEach((b, i) => {
+      b.classList.toggle("swatch--on", v === i);
+      b.setAttribute("aria-checked", v === i ? "true" : "false");
+    });
+    rainbow.classList.toggle("swatch--on", typeof v === "string");
+    if (typeof v === "string") {
+      hsl = hexHsl(v);
+      sat.value = String(hsl.s);
+      if (!panel.hidden) draw();
+    }
+    showMarker();
+  }
+  const el = h(
+    "fieldset",
+    { class: "field" },
+    h("legend", { text: label }),
+    h("div", { class: "swatches swatches--wide", attrs: { role: "radiogroup", "aria-label": label } }, ...swatchList, rainbow),
+    panel,
+  );
+  sync(initial);
+  if (custom) draw();
+  return { el, sync };
+}
 
 /**
  * Éditeur de profil : pseudo, avatar (aperçu 3D qui tourne), code PIN facultatif.
@@ -156,31 +300,17 @@ export function openAvatarEditor(opts: EditorOptions): () => void {
     renderOptions();
   }
 
-  function swatches(label: string, current: number, pick: (i: number) => void): HTMLElement {
-    return h(
-      "fieldset",
-      { class: "field" },
-      h("legend", { text: label }),
-      h(
-        "div",
-        { class: "swatches swatches--wide", attrs: { role: "radiogroup", "aria-label": label } },
-        ...AVATAR_COLORS.map((c, i) =>
-          h("button", {
-            class: `swatch${i === current ? " swatch--on" : ""}`,
-            style: { "--swatch": c.hex },
-            attrs: { type: "button", role: "radio", "aria-checked": i === current ? "true" : "false", "aria-label": c.label, title: c.label },
-            on: { click: () => pick(i) },
-          }),
-        ),
-      ),
-    );
-  }
+  // Les couleurs restent en place (on peut glisser dans le spectre) ; les vignettes sont redessinées.
+  const bodyField = colorField("Couleur", avatar.body, (body) => setAvatar({ ...avatar, body }));
+  const accentField = colorField("Couleur d'accent (chapeau, écharpe, motif…)", avatar.accent, (accent) => setAvatar({ ...avatar, accent }));
+  const sections = h("div", { class: "editor__sections" });
+  options.append(bodyField.el, accentField.el, sections);
 
   function renderOptions(): void {
-    clear(options);
-    append(options, [
-      swatches("Couleur", avatar.body, (body) => setAvatar({ ...avatar, body })),
-      swatches("Couleur d'accent (chapeau, écharpe…)", avatar.accent, (accent) => setAvatar({ ...avatar, accent })),
+    bodyField.sync(avatar.body);
+    accentField.sync(avatar.accent);
+    clear(sections);
+    append(sections, [
       ...SECTIONS.map(({ key, label, table }) =>
         h(
           "fieldset",
@@ -190,7 +320,7 @@ export function openAvatarEditor(opts: EditorOptions): () => void {
             "div",
             { class: "thumbs", attrs: { role: "radiogroup", "aria-label": label } },
             ...Object.entries(table).map(([value, text]) => {
-              const on = avatar[key] === value;
+              const on = (avatar[key] ?? "aucun") === value;
               return h(
                 "button",
                 {

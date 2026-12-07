@@ -113,7 +113,7 @@ export class IleView {
     this.gateLayer.replaceChildren();
     s.cells.forEach((type, i) => {
       const p = LAYOUT[i]!;
-      const erupted = s.eruption > 0 && type !== "vide" && type !== "depart";
+      const erupted = s.eruption > 0 && type !== "vide" && type !== "depart" && type !== "eruption";
       const info = erupted ? { ...ILE_CELL_INFO.moins4, symbol: `−${ILE_ERUPTION_BACK * s.eruption}` } : ILE_CELL_INFO[type];
       const g = el("g", { class: `ile__cell${erupted ? " is-erupted" : ""}` });
       const title = el("title", {}, `Case ${i} · ${info.label} : ${info.help}`);

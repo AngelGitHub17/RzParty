@@ -9,7 +9,7 @@ const POINTS = [3, 2];
 function lookalike(target: Avatar, random: () => number, changes: number): Avatar {
   const other = randomAvatar(random);
   const a = { ...target };
-  const keys: (keyof Avatar)[] = ["body", "accent", "shape", "eyes", "mouth", "hat", "extra"];
+  const keys: (keyof Avatar)[] = ["body", "accent", "shape", "eyes", "mouth", "hat", "extra", "pattern"];
   const shuffled = [...keys].sort(() => random() - 0.5);
   let done = 0;
   for (const k of shuffled) {
@@ -18,7 +18,7 @@ function lookalike(target: Avatar, random: () => number, changes: number): Avata
     (a as Record<string, unknown>)[k] = other[k];
     done++;
   }
-  if (!done) a.body = (a.body + 1) % AVATAR_COLORS.length;
+  if (!done) a.body = ((typeof a.body === "number" ? a.body : 0) + 1) % AVATAR_COLORS.length;
   return a;
 }
 

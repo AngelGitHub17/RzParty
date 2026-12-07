@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { Avatar } from "@rzparty/shared";
 import { buildAvatar3D, disposeObject } from "./avatar3d.ts";
+import { releaseRenderer } from "./kit3d.ts";
 
 export interface AvatarPreview {
   update(avatar: Avatar): void;
@@ -129,10 +130,9 @@ export function mountAvatarPreview(host: HTMLElement, avatar: Avatar): AvatarPre
       }
     },
     destroy() {
-      renderer.setAnimationLoop(null);
       observer.disconnect();
       disposeObject(scene);
-      renderer.dispose();
+      releaseRenderer(renderer);
       canvas.remove();
     },
   };

@@ -24,7 +24,7 @@ export const GAME_MODES: Record<GameModeId, { label: string; description: string
   },
   voyage: {
     label: "Tour du monde",
-    description: "Voyage autour de la carte avec des cartes de transport (train, taxi, avion…) et achète les photos-souvenirs des destinations à la une. Pièces au mini-jeu de chaque tour, surprises et 1 contre tous en route. Le plus de photos gagne !",
+    description: "Voyage autour de la carte avec des cartes de transport (train, taxi, avion…) et arrête-toi sur les destinations à la une pour leurs photos-souvenirs. La carte fait le tour du globe, Pacifique compris. Pièces au mini-jeu de chaque tour, surprises et 1 contre tous en route. Le plus de photos gagne !",
   },
   ile: {
     label: "Île aux défis",

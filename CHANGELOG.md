@@ -3,6 +3,20 @@
 Chaque version commence par « ## numéro — date ». La page de présentation et les serveurs
 locaux lisent ce fichier : pense à augmenter la version dans package.json à chaque publication.
 
+## 0.21.0 — 7 décembre 2026
+- Personnages : bien plus de choix.
+  - Couleurs sur mesure : en plus de la palette, un spectre complet (teinte et luminosité, curseur de saturation, couleur exacte), pour le corps comme pour l'accent.
+  - Yeux « Avec cils » et « Étoiles », bouches « Dents de lapin » et « Bisou ».
+  - Chapeaux « Haut-de-forme », « Oreilles de chat » et « Petites cornes », accessoire « Cape ».
+  - Motifs du corps : ventre clair, taches ou rayures (dans la couleur d'accent).
+- Tour du monde :
+  - La carte boucle comme un vrai globe : depuis le Japon, on traverse le Pacifique Nord vers le Canada, et un chemin du Pacifique Sud relie l'Australie au Mexique. Le tour passe par l'Afrique, l'Asie, l'Océanie, les Amériques, puis revient en Europe par l'Atlantique.
+  - Photo-souvenir : il faut maintenant s'arrêter sur la destination pour l'avoir (passer devant ne suffit plus).
+  - Le globe se fait tourner au doigt ou à la souris, avec zoom (molette ou pincement) ; double-clic pour recentrer. Il revient seul sur le joueur au tour suivant.
+- Île aux défis : les éruptions se cumulent vraiment. Une case Éruption pendant une éruption ajoute −4 (−8, −12…) au lieu de faire reculer.
+- 3D : corrige des scènes qui se figeaient. Chaque vue 3D laissait un contexte graphique ouvert, et le navigateur coupait les plus anciens au bout d'un moment. Les scènes inutilisées sont aussi libérées, et une erreur d'animation ne fige plus l'affichage.
+- Page de présentation : nouvelle image du Tour du monde.
+
 ## 0.20.0 — 11 novembre 2026
 - Trois nouveaux mini-jeux en 3D :
   - Chamboule-tout : le viseur va et vient devant la pyramide de 6 boîtes, de plus en plus vite ; lance au bon moment pour tout faire tomber (+4 points si les 6 tombent). Stand de fête foraine, boîtes qui dégringolent.

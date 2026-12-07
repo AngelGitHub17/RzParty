@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { GLOBE_MAP, createRng, globeDistances, globeReachable, type GameModeId } from "@rzparty/shared";
+import { GLOBE_MAP, createRng, globeGap, globeDistances, globeReachable, type GameModeId } from "@rzparty/shared";
 import { RoomManager } from "../src/rooms/RoomManager.ts";
 import { GlobeGame } from "../src/game/modes/voyage.ts";
 import type { Room } from "../src/rooms/Room.ts";
@@ -33,7 +33,7 @@ describe("mode Tour du monde", () => {
     for (const s of GLOBE_MAP) for (const n of s.next) expect(GLOBE_MAP[n]!.next).toContain(s.id);
     expect(GLOBE_MAP.filter((s) => s.next.length >= 3).length).toBeGreaterThanOrEqual(8);
     // Les cases ne se chevauchent pas sur la carte.
-    for (const a of GLOBE_MAP) for (const b of GLOBE_MAP) if (a.id < b.id) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(30);
+    for (const a of GLOBE_MAP) for (const b of GLOBE_MAP) if (a.id < b.id) expect(globeGap(a, b)).toBeGreaterThan(30);
     // Arrivées à exactement N cases, chemins sans retour en arrière.
     for (const n of [1, 2, 3, 6]) {
       const reach = globeReachable(0, n);

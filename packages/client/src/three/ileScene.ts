@@ -279,7 +279,7 @@ export class IleScene {
     this.gateObjects = [];
     const stone = toon(0xd9c79a);
     s.cells.forEach((type, i) => {
-      const erupted = s.eruption > 0 && type !== "vide" && type !== "depart";
+      const erupted = s.eruption > 0 && type !== "vide" && type !== "depart" && type !== "eruption";
       const info = ILE_CELL_INFO[erupted ? "moins4" : type];
       const p = CELLS[i]!;
       // Pilier de pierre jusqu'au sol, puis le dessus coloré.

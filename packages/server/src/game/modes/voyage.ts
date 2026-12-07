@@ -42,8 +42,8 @@ type Pending =
  * mini-jeu qui rapporte des pièces (10/5/3/1) et fixe l'ordre de passage. À son tour, on retourne
  * une des 5 cartes face cachée de la rangée commune (ou on joue une carte de transport achetée)
  * et on choisit sa case d'arrivée parmi celles situées à exactement ce nombre de cases, sur un
- * réseau de chemins avec embranchements. Un voyage à thème propose 3 destinations : passer par
- * l'une d'elles avec 10 pièces rapporte sa photo-souvenir. Quand les 3 sont visitées, un nouveau
+ * réseau de chemins avec embranchements. Un voyage à thème propose 3 destinations : s'arrêter sur
+ * l'une d'elles avec 10 pièces rapporte sa photo-souvenir (passer devant ne suffit pas). Quand les 3 sont visitées, un nouveau
  * voyage commence. Après les tours prévus, prolongations : la première photo termine la partie.
  */
 export class GlobeGame extends BaseGame {
@@ -268,12 +268,12 @@ export class GlobeGame extends BaseGame {
     return Math.min(...this.hotspots.map((h) => globeDistance(space, h.space)), GLOBE_SIZE);
   }
 
-  /** Valeur d'une arrivée : une photo en chemin, sinon se rapprocher d'une destination à la une. */
+  /** Valeur d'une arrivée : une photo à l'arrivée, sinon se rapprocher d'une destination à la une. */
   private pathValue(id: string, path: number[]): number {
     const coins = this.coins.get(id) ?? 0;
     const hot = this.hotspots.map((h) => h.space);
-    if (coins >= PHOTO_PRICE && path.some((s) => hot.includes(s))) return 100;
     const end = path.at(-1)!;
+    if (coins >= PHOTO_PRICE && hot.includes(end)) return 100;
     const kind = GLOBE_MAP[end]!.kind;
     const bonus = kind === "boulot" || kind === "gare" ? 3 : kind === "surprise" ? 1 : kind === "boutique" && coins >= 15 ? 2 : kind === "aeroport" && coins >= 5 ? 2 : 0;
     return 40 - this.nearHot(end) + bonus;
@@ -407,7 +407,7 @@ export class GlobeGame extends BaseGame {
     this.move(path, pending.label);
   }
 
-  /** Avance case par case (animation), achète les photos en passant, puis applique la case d'arrivée. */
+  /** Avance case par case (animation), puis photo-souvenir et effet de la case d'arrivée (on ne la prend pas en passant). */
   private move(path: number[], text: string): void {
     const turn = this.turn!;
     const id = turn.playerId;
@@ -419,7 +419,7 @@ export class GlobeGame extends BaseGame {
     turn.text = text;
     turn.spin = undefined;
     this.positions.set(id, path.at(-1)!);
-    const bought = path.map((s) => this.tryPhoto(id, s)).filter(Boolean);
+    const bought = [this.tryPhoto(id, path.at(-1)!)].filter(Boolean);
     const duration = path.length * GLOBE_TIMINGS.step + 300;
     this.setStage("globe", duration);
     this.goTo(duration, () => this.land(bought as string[]));

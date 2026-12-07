@@ -119,7 +119,7 @@ describe("modes Trios, Bateau, Paires, Test d'amitié", () => {
   }, 180_000);
 
   it("Paires : on retourne deux personnages, les paires trouvées comptent, la partie se termine", async () => {
-    const { manager, room } = setup((h) => new PairesGame(h), { mode: "paires", paires: { tours: 6 } }, 7);
+    const { manager, room } = setup((h) => new PairesGame(h), { mode: "paires", paires: { tours: 6 } }, 5);
     const me = room.players.find((p) => !p.isBot)!.id;
     let flips = 0;
     let miniGames = 0;

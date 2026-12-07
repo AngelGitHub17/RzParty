@@ -33,12 +33,34 @@ export function shade(hex: THREE.ColorRepresentation, amount: number): THREE.Col
 }
 
 /** WebGL disponible ? (sinon les vues restent en 2D) */
+let webglProbe: boolean | null = null;
+
+/**
+ * Le navigateur sait-il afficher la 3D ? Testé une seule fois, et le contexte de test est libéré
+ * aussitôt : les navigateurs n'en gardent qu'une quinzaine d'actifs, et au-delà ils coupent les
+ * plus anciens (la 3D se fige).
+ */
 export function webglAvailable(): boolean {
+  if (webglProbe !== null) return webglProbe;
   try {
     const canvas = document.createElement("canvas");
-    return Boolean(canvas.getContext("webgl2") || canvas.getContext("webgl"));
+    const gl = (canvas.getContext("webgl2") ?? canvas.getContext("webgl")) as WebGLRenderingContext | null;
+    webglProbe = Boolean(gl);
+    gl?.getExtension("WEBGL_lose_context")?.loseContext();
   } catch {
-    return false;
+    webglProbe = false;
+  }
+  return webglProbe;
+}
+
+/** Libère vraiment le contexte WebGL d'un rendu (dispose() seul le laisse vivant jusqu'au ramasse-miettes). */
+export function releaseRenderer(renderer: THREE.WebGLRenderer): void {
+  renderer.setAnimationLoop(null);
+  renderer.dispose();
+  try {
+    renderer.forceContextLoss();
+  } catch {
+    /* déjà perdu */
   }
 }
 
@@ -391,11 +413,38 @@ export class Stage3D {
     });
 
     let last = performance.now();
-    this.renderer.setAnimationLoop((now) => {
+    let seen = false;
+    let detachedAt = 0;
+    const born = performance.now();
+    let failures = 0;
+    this.renderer.setAnimationLoop(() => {
       if (this.disposed) return;
+      // performance.now() plutôt que l'horodatage de l'image : les scènes datent leurs animations avec
+      // performance.now(), et l'horodatage de l'image peut être un peu plus ancien (temps négatif).
+      const now = performance.now();
+      // Scène retirée de la page (vue remplacée) : on la libère au lieu de tourner dans le vide.
+      if (this.canvas.isConnected) (seen = true), (detachedAt = 0);
+      else {
+        // Jamais affichée (vue détruite avant la fin du chargement) ou retirée depuis 3 s.
+        if (!seen && now - born > 8000) return this.dispose();
+        if (seen) {
+          detachedAt ||= now;
+          if (now - detachedAt > 3000) return this.dispose();
+        }
+        return void (last = now);
+      }
+      // Onglet ou élément caché : pas besoin de dessiner.
+      if (!this.host.clientWidth) return void (last = now);
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      for (const fn of this.ticks) fn(now, dt);
+      // Une erreur dans une animation ne doit pas figer toute la scène : on la signale et on dessine quand même.
+      for (const fn of this.ticks) {
+        try {
+          fn(now, dt);
+        } catch (err) {
+          if (failures++ < 3) console.error("Animation 3D", err);
+        }
+      }
       const k = 1 - Math.pow(1 - this.camSpeed, dt * 60);
       this.camPos.lerp(this.goalPos, k);
       this.camLook.lerp(this.goalLook, k);
@@ -477,11 +526,11 @@ export class Stage3D {
   }
 
   dispose(): void {
+    if (this.disposed) return;
     this.disposed = true;
-    this.renderer.setAnimationLoop(null);
     this.observer.disconnect();
     disposeObject(this.scene);
-    this.renderer.dispose();
+    releaseRenderer(this.renderer);
     this.canvas.remove();
   }
 }

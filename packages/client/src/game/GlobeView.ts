@@ -1,5 +1,5 @@
 import {
-  CARD_INFO, DESTINATIONS, PHOTO_PRICE, PLAYER_COLORS, cardLabel, globeDistances,
+  CARD_INFO, DESTINATIONS, PHOTO_PRICE, PLAYER_COLORS, cardLabel, globeDistances, globeGap,
   type GlobeSpace, type GlobeState, type PublicPlayer, type RoomSnapshot, type SpaceKind, type TravelCard,
 } from "@rzparty/shared";
 import type { ViewLayout } from "@rzparty/minigames/client";
@@ -56,7 +56,7 @@ function spaceName(map: GlobeSpace[], id: number): string {
   let dist = Infinity;
   for (const o of map) {
     if (o.destination === undefined) continue;
-    const d = Math.hypot(o.x - s.x, o.y - s.y);
+    const d = globeGap(o, s);
     if (d < dist) (dist = d), (best = o.destination);
   }
   return `${ICONS[s.kind]} près de ${DESTINATIONS[best]!.name}`;
@@ -148,7 +148,17 @@ export class GlobeView {
   private buildMap(g: GlobeState): void {
     this.builtMap = true;
     const edges: string[] = [];
-    for (const s of g.map) for (const n of s.next) if (n > s.id) edges.push(`<line x1="${s.x}" y1="${s.y}" x2="${g.map[n]!.x}" y2="${g.map[n]!.y}"/>`);
+    for (const s of g.map) {
+      for (const n of s.next) {
+        if (n < s.id) continue;
+        const o = g.map[n]!;
+        // Chemin qui traverse le bord de la carte (le Pacifique) : un bout de chaque côté.
+        if (Math.abs(o.x - s.x) > 500) {
+          const shift = o.x > s.x ? -1000 : 1000;
+          edges.push(`<line x1="${s.x}" y1="${s.y}" x2="${o.x + shift}" y2="${o.y}"/>`, `<line x1="${s.x - shift}" y1="${s.y}" x2="${o.x}" y2="${o.y}"/>`);
+        } else edges.push(`<line x1="${s.x}" y1="${s.y}" x2="${o.x}" y2="${o.y}"/>`);
+      }
+    }
     this.map.innerHTML = `<rect width="1000" height="560" fill="#5eb8f2"/>
       ${CONTINENTS.map((c) => `<polygon points="${c}" fill="#9be07a" stroke="#6cbf55" stroke-width="3" stroke-linejoin="round"/>`).join("")}
       <g stroke="#ffffff" stroke-width="6" stroke-linecap="round" opacity="0.9">${edges.join("")}</g>
@@ -200,7 +210,7 @@ export class GlobeView {
     } else this.banner.append(h("strong", { text: g.round === 0 ? "Bon voyage !" : "Nouveau tour !" }));
     const name = p?.name ?? "";
     let text = "";
-    if (!turn) text = g.round === 0 ? "Tout le monde part de Paris avec 10 pièces. Visite les destinations du voyage pour leurs photos-souvenirs !" : "";
+    if (!turn) text = g.round === 0 ? "Tout le monde part de Paris avec 10 pièces. Arrête-toi pile sur les destinations du voyage pour leurs photos-souvenirs !" : "";
     else if (turn.text) text = `${name} ${turn.text}`;
     else if (turn.choice?.type === "card") text = p?.id === this.meId ? "Retourne une carte de la rangée, ou joue une carte de transport." : `${name} choisit une carte…`;
     this.text.textContent = text;

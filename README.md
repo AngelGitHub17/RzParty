@@ -52,8 +52,8 @@ Le premier joueur arrivé devient le chef : il ajoute des bots, règle la partie
 ### Profils et avatars
 
 En rejoignant une partie, chaque joueur touche son personnage dans la liste des profils du PC hôte,
-ou crée le sien : pseudo, avatar (couleurs, silhouette, visage, chapeau, accessoire, avec un aperçu
-3D) et un **code PIN facultatif** à 4 chiffres. L'appareil se souvient du dernier profil utilisé.
+ou crée le sien : pseudo, avatar (couleurs de la palette ou de tout le spectre, silhouette, yeux, bouche, chapeau,
+accessoire, motif, avec un aperçu 3D) et un **code PIN facultatif** à 4 chiffres. L'appareil se souvient du dernier profil utilisé.
 On peut aussi jouer en invité, sans profil (aucune statistique n'est gardée).
 
 Les statistiques (parties, victoires, manches, records des mini-jeux) sont enregistrées dans
@@ -138,7 +138,7 @@ Une course de 72 cases en spirale jusqu'au sommet d'une île, fidèle au mode d'
    1 contre tous (+10 si l'on fait mieux que la moyenne des autres), duel (+7 / −7), dino
    (ptérodactyle +10 ou T-rex −4 à −9), statue bleue (+16 à 18), statue rouge (−18),
    éruption (jusqu'à la fin du tour, toutes les cases spéciales font reculer de 4 ; les éruptions
-   se cumulent : −8, −12…) et crâne (direction le volcan).
+   se cumulent : tomber sur une autre case Éruption pendant l'éruption ajoute −4, soit −8, −12…) et crâne (direction le volcan).
 5. Le volcan est une petite piste à part : la case « Cri » ou la sortie ramènent sur l'île, à la case
    d'où l'on est tombé.
 
@@ -163,11 +163,12 @@ première Bataille (jouée d'office au bout de 10 tours de prolongation). Le plu
 
 Tout le monde part de Paris avec 10 pièces. Chaque tour commence par un mini-jeu qui rapporte
 10, 5, 3 ou 1 pièce et fixe l'ordre de passage. La carte est un **réseau de chemins avec
-embranchements**. À son tour, on retourne une des **5 cartes face cachée** de la rangée commune
+embranchements** qui fait le tour du globe : de l'Asie, on traverse le Pacifique vers les Amériques.
+On peut faire tourner le globe (glisser), zoomer (molette ou pincement) et recentrer (double-clic). À son tour, on retourne une des **5 cartes face cachée** de la rangée commune
 (de 1 à 6) et on **choisit sa case d'arrivée** parmi celles à exactement ce nombre de cases, ou on
 joue une carte de transport achetée (Train 4-6, Taxi 1 à 3, Hélico 8, Montgolfière 3 à 8, Avion vers
 un aéroport, Super voyage vers une destination). Un **voyage à thème** propose 3 destinations :
-y passer avec 10 pièces rapporte leur photo-souvenir ; la distance jusqu'à chacune est toujours
+s'y **arrêter** avec 10 pièces rapporte leur photo-souvenir (passer devant ne suffit pas) ; la distance jusqu'à chacune est toujours
 affichée, et un nouveau voyage commence quand les trois sont visitées. En route : boutiques, gares,
 aéroports et ports (5 pièces), petits boulots, surprises et 1 contre tous. Après les tours prévus
 (6, 10 ou 15), la première photo des prolongations termine la partie.
