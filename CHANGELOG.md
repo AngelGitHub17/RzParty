@@ -3,6 +3,9 @@
 Chaque version commence par « ## numéro — date ». La page de présentation et les serveurs
 locaux lisent ce fichier : pense à augmenter la version dans package.json à chaque publication.
 
+## 0.21.1 — 7 décembre 2026
+- Mises à jour (rzparty-maj, bouton de la page /hote, mettre-a-jour.bat et .sh) : elles ne sont plus bloquées par un fichier modifié sur place (par exemple start.bat, dont seules les fins de ligne différaient). Les modifications locales sont mises de côté avec « git stash », puis le jeu passe directement à la nouvelle version. La mise à jour n'est refusée que si le dossier contient des commits absents de GitHub.
+
 ## 0.21.0 — 7 décembre 2026
 - Personnages : bien plus de choix.
   - Couleurs sur mesure : en plus de la palette, un spectre complet (teinte et luminosité, curseur de saturation, couleur exacte), pour le corps comme pour l'accent.

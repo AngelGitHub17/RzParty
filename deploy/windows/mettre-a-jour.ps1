@@ -6,8 +6,18 @@ Set-Location $root
 
 if (Test-Path (Join-Path $root ".git")) {
   Write-Host "Dossier installé avec git : récupération des nouveautés…"
-  git pull --ff-only
+  # Un fichier modifié sur place (souvent une différence de fins de ligne) est mis de côté (git stash).
+  if (git status --porcelain --untracked-files=no) {
+    Write-Host "Modifications locales mises de côté (git stash list pour les retrouver)."
+    git stash push --quiet -m "rzparty-maj $(Get-Date -Format 'yyyy-MM-dd HH:mm')"
+  }
+  git fetch --quiet --tags origin
   if ($LASTEXITCODE -ne 0) { exit 1 }
+  git merge-base --is-ancestor HEAD "@{u}"
+  if ($LASTEXITCODE -ne 0) { Write-Host "Commits locaux absents de GitHub : mise à jour annulée."; exit 1 }
+  git reset --quiet --hard "@{u}"
+  if ($LASTEXITCODE -ne 0) { exit 1 }
+  git log -1 --format="RzParty est à jour : %h %s"
   exit 0
 }
 

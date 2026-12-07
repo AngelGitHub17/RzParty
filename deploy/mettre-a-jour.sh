@@ -17,7 +17,22 @@ if [ "$(id -u)" = 0 ] && id rzparty >/dev/null 2>&1; then chown -R rzparty:rzpar
 
 echo "==> Récupération des nouveautés…"
 before="$(git rev-parse HEAD)"
-run git pull --ff-only
+# Le serveur ne doit pas avoir de fichiers suivis modifiés (data/ et rzparty.config.json ne sont pas
+# suivis). S'il y en a, on les met de côté avec « git stash » (« git stash list » pour les retrouver)
+# au lieu de bloquer la mise à jour. Une simple différence de fins de ligne ne se met pas de côté :
+# on passe donc directement à la nouvelle version (avance rapide uniquement, jamais d'historique perdu).
+if ! run git diff --quiet || ! run git diff --cached --quiet; then
+  echo "    Modifications locales mises de côté (git stash) :"
+  run git status --short --untracked-files=no | sed 's/^/      /'
+  run git stash push --quiet -m "rzparty-maj $(date '+%Y-%m-%d %H:%M')" || true
+fi
+run git fetch --quiet --tags origin
+if ! run git merge-base --is-ancestor HEAD '@{u}'; then
+  echo "    Le dépôt local contient des commits absents de GitHub : mise à jour annulée." >&2
+  echo "    (git log @{u}..HEAD pour les voir)" >&2
+  exit 1
+fi
+run git reset --quiet --hard '@{u}'
 after="$(git rev-parse HEAD)"
 if [ "$before" = "$after" ] && [ "${1:-}" != "--force" ]; then
   [ "$(id -u)" = 0 ] && bash deploy/units.sh

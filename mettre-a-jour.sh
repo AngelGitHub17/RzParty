@@ -6,7 +6,16 @@ cd "$(dirname "$0")"
 URL="${RZ_UPDATE_URL:-https://rzparty.fr}"
 if [ -d .git ]; then
   echo "Dossier installé avec git : récupération des nouveautés…"
-  exec git pull --ff-only
+  # Un fichier modifié sur place (souvent une différence de fins de ligne) est mis de côté (git stash).
+  if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+    echo "Modifications locales mises de côté (git stash list pour les retrouver)."
+    git stash push --quiet -m "rzparty-maj $(date '+%Y-%m-%d %H:%M')" || true
+  fi
+  git fetch --quiet --tags origin
+  git merge-base --is-ancestor HEAD '@{u}' || { echo "Commits locaux absents de GitHub : mise à jour annulée."; exit 1; }
+  git reset --quiet --hard '@{u}'
+  git log -1 --format='RzParty est à jour : %h %s'
+  exit 0
 fi
 current="$(node -p "require('./package.json').version")"
 latest="$(curl -fsS --max-time 15 "$URL/api/version" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).version))")"

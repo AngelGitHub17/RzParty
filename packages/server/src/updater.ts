@@ -199,6 +199,29 @@ export async function updateStatus(): Promise<UpdateStatus> {
   return base;
 }
 
+/**
+ * Passe à la dernière version de GitHub. Un fichier suivi modifié sur place (souvent une simple
+ * différence de fins de ligne, comme start.bat) ne bloque plus : il est mis de côté (« git stash »),
+ * puis on avance d'un coup sur la branche distante. Refusé seulement s'il y a des commits locaux.
+ */
+async function fastForward(): Promise<string[]> {
+  const out: string[] = [];
+  const dirty = await git("status", "--porcelain", "--untracked-files=no");
+  if (dirty) {
+    out.push(`Modifications locales mises de côté (git stash) : ${dirty.split("\n").map((l) => l.replace(/^\s*\S+\s+/, "")).join(", ")}`);
+    await git("stash", "push", "--quiet", "-m", `rzparty-maj ${new Date().toISOString().slice(0, 16)}`).catch(() => "");
+  }
+  await git("fetch", "--quiet", "--tags", "origin");
+  try {
+    await git("merge-base", "--is-ancestor", "HEAD", "@{u}");
+  } catch {
+    throw new Error("Le dossier contient des commits absents de GitHub : mise à jour annulée.");
+  }
+  await git("reset", "--quiet", "--hard", "@{u}");
+  out.push(`Version ${await git("log", "-1", "--format=%h %s")}`);
+  return out;
+}
+
 /** Lancé par systemd (conteneur Proxmox) : il relance le jeu tout seul après la mise à jour. */
 function underServiceManager(): boolean {
   return Boolean(process.env.INVOCATION_ID || process.env.RZ_AUTO_RESTART === "1");
@@ -215,7 +238,7 @@ export async function installUpdate(onRestart: () => void): Promise<{ restarting
   const out: string[] = [];
   try {
     const before = await git("rev-parse", "HEAD");
-    out.push(await git("pull", "--ff-only"));
+    out.push(...(await fastForward()));
     const changed = await git("diff", "--name-only", before, "HEAD");
     const npm = isWindows ? "npm.cmd" : "npm";
     const npmRun = (args: string[]) => run(npm, args, { cwd: rootDir, timeout: 10 * 60_000, windowsHide: true, shell: isWindows });
