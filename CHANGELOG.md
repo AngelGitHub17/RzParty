@@ -3,6 +3,21 @@
 Chaque version commence par « ## numéro — date ». La page de présentation et les serveurs
 locaux lisent ce fichier : pense à augmenter la version dans package.json à chaque publication.
 
+## 0.23.0 — 23 décembre 2026
+- Nouveau mode « Gribouillis » : à tour de rôle, dessine un mot secret pendant que les autres le devinent.
+  - 11 couleurs, 3 épaisseurs, gomme, annuler, tout effacer ; au doigt, au stylet ou à la souris.
+  - Des lettres se dévoilent peu à peu, et le jeu prévient quand on est à une lettre près.
+  - Les bots dessinent aussi (39 croquis), et le dessin fini est accroché au chevalet en 3D.
+- Nouveau mode « Baratin » : complète une phrase vraie mais incroyable avec un mensonge, puis trouve la vérité parmi les réponses.
+  - 45 phrases, points pour la vérité trouvée et pour chaque joueur piégé (et le nez qui s'allonge).
+- 4 nouveaux mini-jeux (39 en tout) :
+  - Gobelets mélangés : suis la balle des yeux.
+  - Partage du trésor : choisis un coffre en secret, mais il se partage entre ceux qui l'ont pris.
+  - Coupe juste : coupe la baguette à la bonne proportion, à l'œil.
+  - Drôle de mouton : trouve le seul mouton différent du troupeau.
+- « L'intrus » peut maintenant tomber sur Gobelets mélangés et Drôle de mouton.
+- Les gros mots sont refusés dans les propositions de ces deux modes.
+
 ## 0.22.0 — 22 décembre 2026
 - Nouveau mode « La Grande Kermesse » : fais le tour de la fête foraine, achète des stands et fais payer les visiteurs.
   - 6 allées de 3 stands, 2 petits trains, surprises, duels, fontaine aux vœux et Labyrinthe des miroirs, sur un plateau en 3D (et un plan à plat sur téléphone).

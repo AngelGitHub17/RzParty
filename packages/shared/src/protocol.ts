@@ -50,6 +50,7 @@ export type BoardAction =
   | { type: "upgrade"; cell: number }
   | { type: "bid"; amount: number }
   | { type: "exit"; with: "tickets" | "plan" }
+  | { type: "guess"; text: string }
   | { type: "pick"; game: string };
 
 /** Qui rejoint : un profil (par son jeton) ou un invité (par un pseudo). */

@@ -38,7 +38,11 @@ import { definition as haies } from "./haies/definition.ts";
 import { definition as aiguillages } from "./aiguillages/definition.ts";
 import { definition as perles } from "./perles/definition.ts";
 import { definition as cadeaux } from "./cadeaux/definition.ts";
+import { definition as gobelets } from "./gobelets/definition.ts";
+import { definition as tresor } from "./tresor/definition.ts";
+import { definition as baguette } from "./baguette/definition.ts";
+import { definition as mouton } from "./mouton/definition.ts";
 
-export const MINI_GAME_DEFINITIONS: MiniGameDefinition[] = [reflexes, calcul, memoire, piratage, labyrinthe, bombe, taupes, stroop, coupdoeil, tri, escalier, chrono, vaetvient, bandits, paires, visage, tremplin, liane, pas, photo, zappeur, penalty, alunissage, ballons, ressort, puzzle, haies, aiguillages, perles, cadeaux, artifice, escargots, chamboule, ombres, glaces];
+export const MINI_GAME_DEFINITIONS: MiniGameDefinition[] = [reflexes, calcul, memoire, piratage, labyrinthe, bombe, taupes, stroop, coupdoeil, tri, escalier, chrono, vaetvient, bandits, paires, visage, tremplin, liane, pas, photo, zappeur, penalty, alunissage, ballons, ressort, puzzle, haies, aiguillages, perles, cadeaux, artifice, escargots, chamboule, ombres, glaces, gobelets, tresor, baguette, mouton];
 
 export type { MiniGameDefinition, MiniGameRecord } from "./contract.ts";

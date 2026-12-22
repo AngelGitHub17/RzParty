@@ -1,0 +1,65 @@
+.tre__title {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 800;
+  text-align: center;
+}
+.tre__box {
+  width: min(820px, 100%);
+}
+.tre__box.has-3d {
+  height: clamp(210px, 40vh, 440px);
+  border-radius: var(--radius-l);
+  overflow: hidden;
+}
+.tre__chests {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  width: min(720px, 100%);
+}
+.tre__chest {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  min-height: 118px;
+  padding: 8px 4px;
+  border: 0;
+  border-radius: var(--radius-m);
+  background: #ffe9b8;
+  box-shadow: 0 5px 0 #d9a04a;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.tre__chest:disabled {
+  cursor: default;
+}
+.tre__chest strong {
+  font-size: 1.7rem;
+  line-height: 1.1;
+}
+.tre__icon {
+  font-size: clamp(1.6rem, 7vw, 2.4rem);
+  line-height: 1.2;
+}
+.tre__chest.is-picked {
+  outline: 5px solid var(--ink, #1e2a4a);
+}
+.tre__chest.is-dim {
+  opacity: 0.45;
+}
+.tre__takers {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  min-height: 28px;
+}
+.tre--tv .tre__box.has-3d {
+  height: 35vh;
+}
+.tre--pad .tre__box.has-3d,
+.tre--solo .tre__box.has-3d {
+  height: clamp(200px, 32vh, 400px);
+}

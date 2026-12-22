@@ -1,0 +1,91 @@
+.gob__title {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 800;
+  text-align: center;
+}
+.gob__box {
+  width: min(780px, 100%);
+}
+.gob__box.has-3d {
+  height: clamp(220px, 42vh, 460px);
+  border-radius: var(--radius-l);
+  overflow: hidden;
+}
+.gob__box.has-3d .gob__flat {
+  display: none;
+}
+.gob__flat {
+  position: relative;
+  height: 210px;
+  border-radius: var(--radius-l);
+  background: linear-gradient(#2db866 0 60%, #23934f 60%);
+}
+.gob__cup {
+  position: absolute;
+  top: 60px;
+  width: 62px;
+  height: 84px;
+}
+.gob__cup b {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(16% 0, 84% 0, 100% 100%, 0 100%);
+  background: linear-gradient(90deg, #f0483e 0 20%, #ff7a6e 40%, #c9302a);
+  transition: transform 250ms;
+}
+.gob__cup.is-open b {
+  transform: translateY(-46px);
+}
+.gob__cup i {
+  position: absolute;
+  bottom: 2px;
+  left: 18px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #ffc83d;
+  opacity: 0;
+}
+.gob__cup.has-ball i {
+  opacity: 1;
+}
+.gob__buttons {
+  display: grid;
+  grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr));
+  gap: 10px;
+  width: min(620px, 100%);
+}
+.gob__pick {
+  display: grid;
+  place-items: center;
+  min-height: 72px;
+  border: 0;
+  border-radius: var(--radius-m);
+  background: var(--sun, #ffc83d);
+  box-shadow: 0 6px 0 var(--sun-deep, #d99a1d);
+  font: inherit;
+  font-size: 1.8rem;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.gob--tv .gob__pick {
+  min-height: 48px;
+}
+.gob__pick:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.gob__pick.is-picked {
+  outline: 5px solid var(--ink, #1e2a4a);
+  opacity: 1;
+}
+.gob__pick.is-answer {
+  background: #2db866;
+  color: #fff;
+  opacity: 1;
+}
+.gob--tv .gob__box.has-3d {
+  height: 35vh;
+}

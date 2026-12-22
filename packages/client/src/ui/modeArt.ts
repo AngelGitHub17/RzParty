@@ -4,6 +4,8 @@ import type { GameModeId } from "@rzparty/shared";
 export const MODE_ART: Record<GameModeId, string> = {
   plateau: "/site/plateau.webp",
   kermesse: "/site/kermesse.webp",
+  dessin: "/site/dessin.webp",
+  baratin: "/site/baratin.webp",
   roue: "/site/roue.webp",
   quiz: "/site/quiz.webp",
   mots: "/site/mots.webp",

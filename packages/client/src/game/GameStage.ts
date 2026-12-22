@@ -30,6 +30,8 @@ import { BatailleView } from "./BatailleView.ts";
 import { SoloView } from "./SoloView.ts";
 import { DefisView } from "./DefisView.ts";
 import { KermesseView } from "./KermesseView.ts";
+import { DessinView } from "./DessinView.ts";
+import { BaratinView } from "./BaratinView.ts";
 
 /** Écrans des modes de jeu hors mini-jeux (une classe par étape). */
 interface ModeView {
@@ -56,6 +58,8 @@ const MODE_VIEWS: Record<string, new (root: HTMLElement, layout: ViewLayout, meI
   solo: SoloView,
   defis: DefisView,
   kermesse: KermesseView,
+  dessin: DessinView,
+  baratin: BaratinView,
 };
 import { obfuscated } from "../ui/obfuscate.ts";
 
@@ -219,7 +223,7 @@ export class GameStage {
       ? h("strong", { class: "chip__score", text: `${s.score} pt${s.score > 1 ? "s" : ""}` })
       : game.mode === "mots" || game.mode === "tictac"
       ? h("strong", { class: "chip__score", text: `💥 ${s.score}` })
-      : game.mode === "cris" || game.mode === "cache" || game.mode === "intrus" || game.mode === "libre"
+      : game.mode === "cris" || game.mode === "cache" || game.mode === "intrus" || game.mode === "libre" || game.mode === "dessin" || game.mode === "baratin"
       ? h("strong", { class: "chip__score", text: `${s.score} pt${s.score > 1 ? "s" : ""}` })
       : game.mode === "bataille"
       ? h("strong", { class: "chip__score", text: `${game.bataille?.teams[0].includes(p.id) ? "☀️" : "🌙"} ${s.score}` })
@@ -266,7 +270,7 @@ export class GameStage {
     this.announced = key;
     yourTurn();
     buzzPhone([60, 50, 90]);
-    this.turnBanner.textContent = key.startsWith("enchere") ? "Enchère : fais ton offre !" : "À toi de jouer !";
+    this.turnBanner.textContent = key.startsWith("enchere") ? "Enchère : fais ton offre !" : key.startsWith("dessin") ? "À toi de dessiner !" : "À toi de jouer !";
     this.turnBanner.classList.remove("is-in");
     void this.turnBanner.offsetWidth;
     this.turnBanner.classList.add("is-in");
@@ -341,7 +345,9 @@ export class GameStage {
       case "bataille":
       case "solo":
       case "defis":
-      case "kermesse": {
+      case "kermesse":
+      case "dessin":
+      case "baratin": {
         if (!this.modeView) this.modeView = { stage: game.stage, view: new MODE_VIEWS[game.stage]!(this.main, this.layout, this.meId) };
         this.modeView.view.update(room);
         return;

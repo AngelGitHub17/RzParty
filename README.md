@@ -238,6 +238,22 @@ final « synchro » rapproche ceux qui finissent près l'un de l'autre au classe
 3 questions). Enfin, le **taux d'amitié** de chaque duo, de 0 à 100, est révélé : le duo le plus
 complice gagne. 5 questions comme dans le jeu d’origine, ou 10 ou 15.
 
+### Gribouillis
+
+À tour de rôle (1, 2 ou 3 dessins par joueur), le dessinateur choisit un mot parmi trois et a 80 secondes
+pour le dessiner ; les autres écrivent leurs propositions. Celui qui trouve marque de 4 à 10 points selon
+le temps restant, +2 pour le premier. Le dessinateur gagne jusqu'à 10 points selon le nombre de joueurs qui
+ont trouvé. Accents, articles et pluriels ne comptent pas ; à une lettre près, le jeu le dit en privé.
+Les bots dessinent des croquis tout prêts et trouvent les mots au hasard du temps : ils ne regardent
+pas vraiment ton dessin. Mots et croquis : `packages/shared/src/dessin.ts`.
+
+### Baratin
+
+Une phrase vraie mais étonnante s'affiche, avec un trou. Chacun invente une fausse réponse (60 secondes),
+puis vote pour celle qu'il croit vraie. 2 points si on trouve la vérité, 1 point par joueur piégé par
+son mensonge. Écrire la vraie réponse par hasard est refusé. 5, 8 ou 12 questions, à ajouter dans
+`packages/shared/src/baratin.ts` (toujours des faits vérifiables).
+
 ### Quiz entre amis
 
 À tour de rôle, un joueur est la vedette : il répond en secret à une question sur lui (plat
@@ -282,7 +298,8 @@ arrive…). Après le mini-jeu, chacun vote pour celui qu'il soupçonne (l'intru
 pas se trahir). Points : 3/2/1 selon la place au mini-jeu, +2 par bon soupçon, +3 à l'intrus si moins
 de la moitié l'a démasqué. Chacun est l'intrus à son tour. 3, 5 ou 7 manches. Mini-jeux concernés :
 Va-et-vient, Coup d'œil, Où est-il ?, Zappeur fou, Paires de fruits, Calcul express, Mémo-flash,
-Aiguillages, Escalier secret, Puzzle express, Couleurs piégées, Ombres chinoises et Cornet glacé.
+Aiguillages, Escalier secret, Puzzle express, Couleurs piégées, Ombres chinoises, Cornet glacé, Gobelets
+mélangés et Drôle de mouton.
 
 ### Jeu libre
 
@@ -323,7 +340,7 @@ sur « Je suis prêt ».
 - **Vies** (3, 5 ou 7) : le ou les derniers de chaque manche perdent une vie. Le dernier survivant gagne.
 - **Score** (5, 10 ou 15 points) : 3 points pour le premier, 1 pour le deuxième. Le premier au score gagne.
 
-Mini-jeux disponibles : **Dégaine !** (réflexes), **Calcul express** (calcul mental), **Mémo-flash** (mémoire : couleurs, formes, chiffres ou objet disparu, une variante par niveau), **Piratage** (code secret à deviner avec des indices), **Labyrinthe** (le même labyrinthe pour tous, premier sorti), **Patate explosive** (une bombe à se passer en tapant un mot avant qu'elle n'explose), **Tape-taupe** (les mêmes taupes pour tous, tape-les vite), **Couleurs piégées** (toucher la couleur de l'encre, pas du mot), **Coup d'œil** (compter des formes vues quelques secondes), **Tri éclair** (toucher les nombres dans l'ordre croissant), **Escalier secret** (1, 2 ou 3 marches en secret, même choix = bloqués), **Chrono à l'aveugle** (arrêter un chrono invisible pile au bon temps), **Va-et-vient** (compter qui entre et sort de la maison), **Ruée vers l'Ouest** (bandits oui, habitants non), **Paires de fruits** (memory), **Où est-il ?** (retrouver un personnage parmi ses sosies), **Grand tremplin** (sauter au dernier moment), **Liane folle** (lâcher la liane au bon moment), **Pas comptés** (compter ses pas de tête), **Photo souvenir** (déclencher au plus grand sourire), **Zappeur fou** (appuyer sur la bonne chaîne), **Tirs au but** (jauge de puissance et direction), **Alunissage** (freiner pour se poser en douceur), **Ballons volants** (éclater la bonne couleur), **Ressort** (sauter au sommet, l'élan grandit), **Puzzle express** (compléter l'image), **Course de haies** (sauter au bon moment), **Aiguillages** (mener le train à la bonne gare), **Chasse aux perles** (attraper la perle avant que l'huître se referme), **Tour de cadeaux** (empiler les cadeaux au millimètre), **Feu d'artifice** (faire éclater la fusée au sommet), **Course d'escargots** (tapoter à bon rythme, sans s'essouffler), **Chamboule-tout** (lancer quand le viseur est au centre), **Ombres chinoises** (reconnaître une ombre), **Cornet glacé** (refaire une commande de mémoire).
+Mini-jeux disponibles : **Dégaine !** (réflexes), **Calcul express** (calcul mental), **Mémo-flash** (mémoire : couleurs, formes, chiffres ou objet disparu, une variante par niveau), **Piratage** (code secret à deviner avec des indices), **Labyrinthe** (le même labyrinthe pour tous, premier sorti), **Patate explosive** (une bombe à se passer en tapant un mot avant qu'elle n'explose), **Tape-taupe** (les mêmes taupes pour tous, tape-les vite), **Couleurs piégées** (toucher la couleur de l'encre, pas du mot), **Coup d'œil** (compter des formes vues quelques secondes), **Tri éclair** (toucher les nombres dans l'ordre croissant), **Escalier secret** (1, 2 ou 3 marches en secret, même choix = bloqués), **Chrono à l'aveugle** (arrêter un chrono invisible pile au bon temps), **Va-et-vient** (compter qui entre et sort de la maison), **Ruée vers l'Ouest** (bandits oui, habitants non), **Paires de fruits** (memory), **Où est-il ?** (retrouver un personnage parmi ses sosies), **Grand tremplin** (sauter au dernier moment), **Liane folle** (lâcher la liane au bon moment), **Pas comptés** (compter ses pas de tête), **Photo souvenir** (déclencher au plus grand sourire), **Zappeur fou** (appuyer sur la bonne chaîne), **Tirs au but** (jauge de puissance et direction), **Alunissage** (freiner pour se poser en douceur), **Ballons volants** (éclater la bonne couleur), **Ressort** (sauter au sommet, l'élan grandit), **Puzzle express** (compléter l'image), **Course de haies** (sauter au bon moment), **Aiguillages** (mener le train à la bonne gare), **Chasse aux perles** (attraper la perle avant que l'huître se referme), **Tour de cadeaux** (empiler les cadeaux au millimètre), **Feu d'artifice** (faire éclater la fusée au sommet), **Course d'escargots** (tapoter à bon rythme, sans s'essouffler), **Chamboule-tout** (lancer quand le viseur est au centre), **Ombres chinoises** (reconnaître une ombre), **Cornet glacé** (refaire une commande de mémoire), **Gobelets mélangés** (suivre la balle des yeux), **Partage du trésor** (choisir un coffre sans le partager), **Coupe juste** (couper la bonne proportion à l'œil), **Drôle de mouton** (trouver le seul différent).
 
 Le fichier [docs/catalogue.md](docs/catalogue.md) liste toutes les idées de mini-jeux et de modes
 reprises de Wii Party, avec leur nom RzParty, leur adaptation aux boutons et leur état.

@@ -40,6 +40,10 @@ import { haiesView } from "./haies/view.ts";
 import { aiguillagesView } from "./aiguillages/view.ts";
 import { perlesView } from "./perles/view.ts";
 import { cadeauxView } from "./cadeaux/view.ts";
+import { gobeletsView } from "./gobelets/view.ts";
+import { tresorView } from "./tresor/view.ts";
+import { baguetteView } from "./baguette/view.ts";
+import { moutonView } from "./mouton/view.ts";
 
 import type { Avatar } from "@rzparty/shared";
 
@@ -63,6 +67,7 @@ export const DECOR_3D: Record<string, { lowerIsBetter?: boolean; theme: number }
   puzzle: { theme: 0x9257e8 },
   aiguillages: { theme: 0x8a5530 },
   chrono: { theme: 0x2f7bef },
+  mouton: { theme: 0x2db866 },
 };
 
 export type ViewLayout = "tv" | "pad" | "solo";
@@ -135,4 +140,8 @@ export const MINI_GAME_VIEWS: Record<string, MiniGameViewFactory> = {
   aiguillages: aiguillagesView,
   perles: perlesView,
   cadeaux: cadeauxView,
+  gobelets: gobeletsView,
+  tresor: tresorView,
+  baguette: baguetteView,
+  mouton: moutonView,
 };

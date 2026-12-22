@@ -1,0 +1,99 @@
+.bag__title {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 800;
+  text-align: center;
+}
+.bag__stage {
+  width: min(860px, 100%);
+}
+.bag__box.is-drag {
+  cursor: grab;
+  touch-action: none;
+}
+.bag__box.has-3d {
+  height: clamp(210px, 38vh, 420px);
+  border-radius: var(--radius-l);
+  overflow: hidden;
+}
+.bag__box.has-3d .bag__flat {
+  display: none;
+}
+.bag__flat {
+  position: relative;
+  height: 200px;
+  border-radius: var(--radius-l);
+  background: repeating-linear-gradient(0deg, #fff6e2 0 24px, #f7e3bd 24px 48px);
+}
+.bag__bread {
+  position: absolute;
+  top: 80px;
+  left: var(--l);
+  width: var(--w);
+  height: 56px;
+  border-radius: 40px;
+  background: repeating-linear-gradient(115deg, #d9913f 0 22px, #f1c27b 22px 32px);
+}
+.bag__knife {
+  position: absolute;
+  top: 26px;
+  left: calc(var(--l) + var(--w) * var(--at));
+  font-size: 2.4rem;
+  transform: translateX(-50%) rotate(135deg);
+}
+.bag__marks {
+  position: relative;
+  height: 92px;
+}
+.bag__mark {
+  position: absolute;
+  top: calc(6px + var(--row) * 28px);
+  display: grid;
+  border: 3px solid var(--player);
+  border-radius: 50%;
+  background: #fff;
+  transform: translateX(-50%);
+}
+.bag__mark::before {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  width: 3px;
+  height: calc(8px + var(--row) * 28px);
+  margin-left: -1.5px;
+  background: var(--player);
+}
+.bag__controls {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 280px) 64px;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+}
+.bag__controls .bag__cut {
+  width: 100%;
+  margin: 0;
+}
+.bag__nudge {
+  min-height: 64px;
+  border: 0;
+  border-radius: var(--radius-m);
+  background: #ffe9b8;
+  box-shadow: 0 5px 0 #d9a04a;
+  color: inherit;
+  font: inherit;
+  font-size: 1.4rem;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.bag__controls button:disabled {
+  opacity: 0.5;
+}
+.bag--tv .bag__box.has-3d {
+  height: 35vh;
+}
+.bag--pad .bag__box.has-3d,
+.bag--solo .bag__box.has-3d {
+  height: clamp(190px, 28vh, 380px);
+}

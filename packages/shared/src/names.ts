@@ -63,6 +63,28 @@ function squash(text: string): string {
     .replace(/(.)\1+/g, "$1");
 }
 
+function foldedWords(text: string): string[] {
+  return fold(text)
+    .split(/[^a-z]+/)
+    .filter(Boolean)
+    .map((w) => w.replace(/(.)\1+/g, "$1"));
+}
+
+/** Insulte, grossièreté ou propos haineux dans un texte écrit par un joueur ? */
+export function hasBannedWord(raw: string): boolean {
+  // « pique-nique » n'a rien de grossier.
+  const text = raw.replace(/pique[- ]?nique/gi, "piquenic");
+  const flat = squash(text);
+  const words = foldedWords(text);
+  return (
+    BANNED_ANYWHERE.some((b) => flat.includes(squash(b))) ||
+    BANNED_WORDS.some((b) => {
+      const w = squash(b);
+      return flat === w || words.includes(w);
+    })
+  );
+}
+
 /**
  * Vérifie un pseudo. Renvoie `null` s'il est correct, sinon la raison (en français, à afficher).
  */
@@ -77,18 +99,9 @@ export function nameProblem(raw: unknown): string | null {
   // Pas de liens, de mails ni de numéros de téléphone.
   if (/(www|http|\.(fr|com|net|org|io|gg|tv|be|ch)\b)/i.test(name)) return "Pas d'adresse de site dans un pseudo.";
   if (/\d{6,}/.test(name.replace(/[ ._-]/g, ""))) return "Pas de numéro de téléphone dans un pseudo.";
+  if (hasBannedWord(name)) return "Ce pseudo contient un mot interdit (insulte, grossièreté ou propos haineux).";
   const flat = squash(name);
-  const words = fold(name)
-    .split(/[^a-z]+/)
-    .filter(Boolean)
-    .map((w) => w.replace(/(.)\1+/g, "$1"));
-  const isBanned =
-    BANNED_ANYWHERE.some((b) => flat.includes(squash(b))) ||
-    BANNED_WORDS.some((b) => {
-      const w = squash(b);
-      return flat === w || words.includes(w);
-    });
-  if (isBanned) return "Ce pseudo contient un mot interdit (insulte, grossièreté ou propos haineux).";
+  const words = foldedWords(name);
   if (RESERVED.some((r) => flat === r || words.includes(r))) return "Ce pseudo est réservé : choisis-en un autre.";
   return null;
 }

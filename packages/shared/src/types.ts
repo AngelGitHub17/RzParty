@@ -7,6 +7,8 @@ import type { AmitieState, BateauState, PairesState, TriosState } from "./family
 import type { IleState } from "./ile.ts";
 import type { DefisState, BatailleState, CacheState, CrisState, IntrusState, LibreState, SoloState, TictacState } from "./salonModes.ts";
 import type { KermesseState } from "./kermesse.ts";
+import type { DessinState } from "./dessin.ts";
+import type { BaratinState } from "./baratin.ts";
 import type { PlayerColorIndex } from "./constants.ts";
 import type { Avatar } from "./avatar.ts";
 import type { Board, BoardSize, CellType } from "./board.ts";
@@ -19,7 +21,7 @@ import type { Board, BoardSize, CellType } from "./board.ts";
 export type DisplayMode = "commun" | "individuel";
 
 /** Identifiant d'un mode de jeu. Les modes s'enregistrent côté serveur dans le registre des modes. */
-export type GameModeId = "survie" | "plateau" | "roue" | "loto" | "quiz" | "mots" | "voyage" | "trios" | "bateau" | "paires" | "amitie" | "ile" | "cris" | "cache" | "tictac" | "intrus" | "libre" | "bataille" | "solo" | "defis" | "kermesse";
+export type GameModeId = "survie" | "plateau" | "roue" | "loto" | "quiz" | "mots" | "voyage" | "trios" | "bateau" | "paires" | "amitie" | "ile" | "cris" | "cache" | "tictac" | "intrus" | "libre" | "bataille" | "solo" | "defis" | "kermesse" | "dessin" | "baratin";
 
 export type BotPersonality = "equilibre" | "agressif" | "lent-precis" | "glitch";
 
@@ -66,6 +68,10 @@ export interface RoomSettings {
   defis: { hearts: number };
   /** La Grande Kermesse : nombre de tours, et enchère quand un joueur n'achète pas. */
   kermesse: { rounds: number; auctions: boolean };
+  /** Gribouillis : dessins par joueur. */
+  dessin: { tours: number };
+  /** Baratin : nombre de questions. */
+  baratin: { rounds: number };
   /** Mini-jeux autorisés (vide = tous). Le chef peut n'en garder qu'un seul. */
   miniGames: string[];
   /** Mode Plateau : nombre d'équipes (0 = chacun pour soi), réparties au hasard au lancement. */
@@ -101,7 +107,7 @@ export interface PublicPlayer {
 export type RoomPhase = "salon" | "partie";
 
 /** Étapes d'une manche, identiques pour tous les modes. */
-export type GameStage = "intro" | "countdown" | "play" | "results" | "board" | "wheel" | "loto" | "quiz" | "mots" | "globe" | "trios" | "bateau" | "paires" | "amitie" | "ile" | "cris" | "cache" | "tictac" | "intrus" | "libre" | "bataille" | "solo" | "defis" | "kermesse" | "podium";
+export type GameStage = "intro" | "countdown" | "play" | "results" | "board" | "wheel" | "loto" | "quiz" | "mots" | "globe" | "trios" | "bateau" | "paires" | "amitie" | "ile" | "cris" | "cache" | "tictac" | "intrus" | "libre" | "bataille" | "solo" | "defis" | "kermesse" | "dessin" | "baratin" | "podium";
 
 /** Pourquoi on joue ce mini-jeu : départager l'ordre de jeu, gagner des pièces, survivre. */
 export type MiniGamePurpose = "survie" | "ordre" | "pieces" | "duel" | "cagnotte" | "loto" | "duelroue" | "voyage" | "unvstous" | "bateau" | "paires" | "amitie" | "defi" | "ile" | "ile1v3" | "ileduel" | "kermesse" | "kermesseduel";
@@ -171,6 +177,8 @@ export interface GameSnapshot {
   solo?: SoloState | null;
   defis?: DefisState | null;
   kermesse?: KermesseState | null;
+  dessin?: DessinState | null;
+  baratin?: BaratinState | null;
 }
 
 export interface PawnState {
@@ -240,11 +248,13 @@ export interface BoardState {
   scrambled: number;
 }
 
-/** Envoyé à un seul joueur : ses objets. */
+/** Envoyé à un seul joueur : ses objets et ses secrets. */
 export interface BoardPrivate {
   items: ItemId[];
   /** Mode « L'intrus » : c'est moi qui triche à cette manche. */
   intrus?: boolean;
+  /** Gribouillis : les mots à choisir, puis le mot à dessiner. Baratin : ma propre réponse parmi celles affichées. */
+  secret?: { round: number; words?: string[]; word?: string; mine?: number };
 }
 
 /** État complet d'un salon, diffusé à chaque changement. */

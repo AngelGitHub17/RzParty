@@ -18,4 +18,6 @@ export * from "./names.ts";
 export * from "./installers.ts";
 export * from "./salonModes.ts";
 export * from "./kermesse.ts";
+export * from "./dessin.ts";
+export * from "./baratin.ts";
 export * from "./modeGuide.ts";

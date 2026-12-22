@@ -23,6 +23,10 @@ export function waitingFor(game: GameSnapshot, me: string): string | null {
       if (k?.auction && !k.auction.result && !k.auction.done.includes(me)) return `enchere:${k.auction.cell}:${k.round}`;
       return k?.turn?.playerId === me && ["roll", "buy", "upgrade", "buyout", "duel"].includes(k.turn.phase) ? `kermesse:${k.round}` : null;
     }
+    case "dessin": {
+      const d = game.dessin;
+      return d?.drawer === me && (d.phase === "choose" || d.phase === "draw") ? `dessin:${d.turn}` : null;
+    }
     default:
       return null;
   }

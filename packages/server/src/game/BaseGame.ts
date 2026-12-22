@@ -84,7 +84,7 @@ export abstract class BaseGame implements GameSession {
   /** Action hors mini-jeu (plateau). Ignorée par défaut. */
   action(_playerId: string, _action: unknown): void {}
 
-  replay(playerId: string | null) {
+  replay(playerId: string | null): { round: number; state?: unknown; private?: unknown } | null {
     if (!this.runner || (this.stage !== "play" && this.stage !== "results")) return null;
     return {
       round: this.round,

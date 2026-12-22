@@ -38,6 +38,10 @@ import haies from "./haies/server.ts";
 import aiguillages from "./aiguillages/server.ts";
 import perles from "./perles/server.ts";
 import cadeaux from "./cadeaux/server.ts";
+import gobelets from "./gobelets/server.ts";
+import tresor from "./tresor/server.ts";
+import baguette from "./baguette/server.ts";
+import mouton from "./mouton/server.ts";
 
 export const MINI_GAMES: MiniGameServerModule[] = [
   reflexes as MiniGameServerModule,
@@ -75,6 +79,10 @@ export const MINI_GAMES: MiniGameServerModule[] = [
   aiguillages as MiniGameServerModule,
   perles as MiniGameServerModule,
   cadeaux as MiniGameServerModule,
+  gobelets as MiniGameServerModule,
+  tresor as MiniGameServerModule,
+  baguette as MiniGameServerModule,
+  mouton as MiniGameServerModule,
 ];
 
 export function getMiniGame(id: string): MiniGameServerModule | undefined {

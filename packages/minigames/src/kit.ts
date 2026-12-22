@@ -65,6 +65,19 @@ export function everyFrame(fn: () => void): () => void {
   };
 }
 
+/** Réponses de la manche : les bonnes (avec leurs points, selon le rang), puis les mauvaises. */
+export function verdicts(
+  el: HTMLElement,
+  ctx: { players: { id: string; name: string }[]; avatar(id: string, size: number): Element },
+  correct: string[],
+  wrong: string[],
+  points: (rank: number) => string,
+): void {
+  const row = (id: string, cls: string, text: string) =>
+    h("li", { class: cls, attrs: { title: ctx.players.find((p) => p.id === id)?.name ?? "" } }, ctx.avatar(id, 24) as HTMLElement, h("span", { text }));
+  el.replaceChildren(...correct.map((id, k) => row(id, "is-ok", points(k))), ...wrong.map((id) => row(id, "is-ko", "✗")));
+}
+
 /** Barre de temps qui se vide jusqu'à `endsAt` (temps serveur). */
 export function timeBar(serverNow: () => number): { el: HTMLElement; set(startsAt: number, endsAt: number): void; destroy(): void } {
   const fill = h("div", { class: "timebar__fill" });

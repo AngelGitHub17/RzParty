@@ -1,0 +1,60 @@
+.mtn__title {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 800;
+  text-align: center;
+}
+.mtn__field {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr));
+  gap: 4px;
+  /* Tout le troupeau tient à l'écran, quelle que soit sa taille. */
+  width: min(100%, 640px, calc(58vh * 1.24 * var(--cols, 3) / var(--rows, 3)));
+  padding: 10px;
+  border-radius: var(--radius-l);
+  background: radial-gradient(circle at 20% 15%, #9be07a, transparent 45%), radial-gradient(circle at 80% 85%, #6cc65a, transparent 50%), #82d169;
+}
+.mtn--tv .mtn__field {
+  width: min(100%, 700px, calc(36vh * 1.24 * var(--cols, 3) / var(--rows, 3)));
+}
+.mtn__cell {
+  display: grid;
+  padding: 2px;
+  border: 0;
+  border-radius: var(--radius-m);
+  background: none;
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.mtn__cell svg {
+  width: 100%;
+  height: auto;
+}
+.mtn__field.is-stuck {
+  filter: grayscale(0.8);
+}
+.mtn__field.is-reveal .mtn__cell {
+  opacity: 0.4;
+}
+.mtn__field.is-reveal .mtn__cell.is-odd {
+  background: #ffe58a;
+  box-shadow: 0 0 0 4px #ffc83d;
+  opacity: 1;
+}
+.mtn__cell.is-no {
+  animation: mtn-no 350ms;
+}
+@keyframes mtn-no {
+  25% {
+    transform: translateX(-6px);
+  }
+  75% {
+    transform: translateX(6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mtn__cell.is-no {
+    animation: none;
+  }
+}

@@ -8,6 +8,8 @@ import { AMITIE_ROUND_CHOICES, BOAT_GOAL_CHOICES, PAIRES_TOUR_CHOICES, TRIOS_ROU
 import { QUIZ_ROUND_CHOICES, WORD_BOMB_CHOICES } from "./partyModes.ts";
 import { DEFIS_HEART_CHOICES, BATAILLE_PULL_CHOICES, SOLO_LIVES_CHOICES, SOLO_STAGE_CHOICES, CACHE_TOUR_CHOICES, CRIS_POINT_CHOICES, INTRUS_ROUND_CHOICES, LIBRE_ROUND_CHOICES, TICTAC_BOMB_CHOICES } from "./salonModes.ts";
 import { KERMESSE_ROUND_CHOICES } from "./kermesse.ts";
+import { DESSIN_TOUR_CHOICES } from "./dessin.ts";
+import { BARATIN_ROUND_CHOICES } from "./baratin.ts";
 import { defaultCustomConfig, patchConfig } from "./boardConfig.ts";
 
 export function defaultSettings(): RoomSettings {
@@ -32,6 +34,8 @@ export function defaultSettings(): RoomSettings {
     solo: { stages: 6, lives: 3 },
     defis: { hearts: 3 },
     kermesse: { rounds: 12, auctions: true },
+    dessin: { tours: 2 },
+    baratin: { rounds: 8 },
     miniGames: [],
     board: { size: "moyen", custom: defaultCustomConfig() },
     survival: { rule: "vies", lives: 3, targetScore: 10 },
@@ -63,6 +67,8 @@ export interface SettingsPatch {
   solo?: { stages?: number; lives?: number };
   defis?: { hearts?: number };
   kermesse?: { rounds?: number; auctions?: boolean };
+  dessin?: { tours?: number };
+  baratin?: { rounds?: number };
 }
 
 /**
@@ -105,6 +111,8 @@ export function applySettingsPatch(current: RoomSettings, patch: unknown): RoomS
   if (p.defis && (DEFIS_HEART_CHOICES as readonly number[]).includes(p.defis.hearts as number)) next.defis.hearts = p.defis.hearts as number;
   if (p.kermesse && (KERMESSE_ROUND_CHOICES as readonly number[]).includes(p.kermesse.rounds as number)) next.kermesse.rounds = p.kermesse.rounds as number;
   if (p.kermesse && typeof p.kermesse.auctions === "boolean") next.kermesse.auctions = p.kermesse.auctions;
+  if (p.dessin && (DESSIN_TOUR_CHOICES as readonly number[]).includes(p.dessin.tours as number)) next.dessin.tours = p.dessin.tours as number;
+  if (p.baratin && (BARATIN_ROUND_CHOICES as readonly number[]).includes(p.baratin.rounds as number)) next.baratin.rounds = p.baratin.rounds as number;
   if (Array.isArray(p.miniGames)) {
     // Les identifiants inconnus sont ignorés par le serveur au moment du tirage.
     next.miniGames = [...new Set(p.miniGames.filter((id): id is string => typeof id === "string" && /^[a-z0-9-]{1,32}$/.test(id)))].slice(0, 100);

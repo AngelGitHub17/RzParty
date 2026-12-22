@@ -18,6 +18,8 @@ import {
   BOAT_GOAL_CHOICES,
   PAIRES_TOUR_CHOICES,
   AMITIE_ROUND_CHOICES,
+  BARATIN_ROUND_CHOICES,
+  DESSIN_TOUR_CHOICES,
   CRIS_POINT_CHOICES,
   CACHE_TOUR_CHOICES,
   TICTAC_BOMB_CHOICES,
@@ -297,6 +299,10 @@ export function renderChefPanel(snapshot: RoomSnapshot, actions: ChefActions): H
       ? segmented("Personnages à embarquer", BOAT_GOAL_CHOICES.map((n) => ({ value: n as number, label: `${n}`, note: n === 15 ? "plus facile" : "le vrai défi" })), s.bateau.goal, (goal) => actions.update({ bateau: { goal } }))
       : s.mode === "paires"
       ? segmented("Nombre de tours", PAIRES_TOUR_CHOICES.map((n) => ({ value: n as number, label: `${n} tours` })), s.paires.tours, (tours) => actions.update({ paires: { tours } }))
+      : s.mode === "dessin"
+      ? segmented("Dessins par joueur", DESSIN_TOUR_CHOICES.map((n) => ({ value: n as number, label: `${n} dessin${n > 1 ? "s" : ""}` })), s.dessin.tours, (tours) => actions.update({ dessin: { tours } }))
+      : s.mode === "baratin"
+      ? segmented("Nombre de questions", BARATIN_ROUND_CHOICES.map((n) => ({ value: n as number, label: `${n} questions` })), s.baratin.rounds, (rounds) => actions.update({ baratin: { rounds } }))
       : s.mode === "amitie"
       ? segmented("Nombre de questions", AMITIE_ROUND_CHOICES.map((n) => ({ value: n as number, label: `${n} questions` })), s.amitie.rounds, (rounds) => actions.update({ amitie: { rounds } }))
       : s.mode === "quiz"
@@ -406,6 +412,8 @@ function baseSummary(snapshot: RoomSnapshot): string {
   if (s.mode === "trios") return `${mode}, ${s.trios.rounds} tours, ${bots}`;
   if (s.mode === "bateau") return `${mode}, ${s.bateau.goal} personnages à embarquer, ${bots}`;
   if (s.mode === "paires") return `${mode}, ${s.paires.tours} tours, ${bots}`;
+  if (s.mode === "dessin") return `${mode}, ${s.dessin.tours} dessin${s.dessin.tours > 1 ? "s" : ""} par joueur, ${bots}`;
+  if (s.mode === "baratin") return `${mode}, ${s.baratin.rounds} questions, ${bots}`;
   if (s.mode === "amitie") return `${mode}, ${s.amitie.rounds} questions, ${bots}`;
   if (s.mode === "loto") return `${mode}, bots ${DIFFICULTIES[s.botDifficulty].label.toLowerCase()}`;
   if (s.mode === "quiz") return `${mode}, ${s.quiz.rounds} questions, bots ${DIFFICULTIES[s.botDifficulty].label.toLowerCase()}`;

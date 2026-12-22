@@ -26,6 +26,8 @@ import { batailleMode } from "../game/modes/bataille.ts";
 import { soloMode } from "../game/modes/solo.ts";
 import { defisMode } from "../game/modes/defis.ts";
 import { kermesseMode } from "../game/modes/kermesse.ts";
+import { dessinMode } from "../game/modes/dessin.ts";
+import { baratinMode } from "../game/modes/baratin.ts";
 
 const modes = new Map<GameModeId, GameModeModule>();
 
@@ -63,3 +65,5 @@ registerMode(batailleMode);
 registerMode(soloMode);
 registerMode(defisMode);
 registerMode(kermesseMode);
+registerMode(dessinMode);
+registerMode(baratinMode);

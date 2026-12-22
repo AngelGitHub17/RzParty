@@ -14,6 +14,14 @@ export const GAME_MODES: Record<GameModeId, { label: string; description: string
     label: "Bingo des copains",
     description: "Choisis ta grille de 16 personnages. Quand une boule sort, touche vite le personnage s'il est sur ta grille : à la boule suivante, c'est trop tard ! Les 10 boules Mini-jeu laissent le gagnant cocher la case de son choix. Première ligne de 4 : bingo !",
   },
+  dessin: {
+    label: "Gribouillis",
+    description: "À tour de rôle, dessine un mot secret sur ton téléphone ou à la souris pendant que les autres écrivent ce qu'ils reconnaissent. Plus on trouve vite, plus on marque, et un dessin bien compris rapporte aussi au dessinateur.",
+  },
+  baratin: {
+    label: "Baratin",
+    description: "Une phrase vraie mais incroyable, avec un trou. Chacun invente une fausse réponse, puis il faut trouver la vraie au milieu des mensonges. Piéger les autres rapporte autant que ne pas se faire avoir !",
+  },
   quiz: {
     label: "Quiz entre amis",
     description: "À tour de rôle, un joueur répond en secret à une question sur lui. Les autres doivent deviner sa réponse. Qui connaît le mieux ses amis ?",
