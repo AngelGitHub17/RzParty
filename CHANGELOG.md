@@ -3,6 +3,28 @@
 Chaque version commence par « ## numéro — date ». La page de présentation et les serveurs
 locaux lisent ce fichier : pense à augmenter la version dans package.json à chaque publication.
 
+## 0.22.0 — 22 décembre 2026
+- Nouveau mode « La Grande Kermesse » : fais le tour de la fête foraine, achète des stands et fais payer les visiteurs.
+  - 6 allées de 3 stands, 2 petits trains, surprises, duels, fontaine aux vœux et Labyrinthe des miroirs, sur un plateau en 3D (et un plan à plat sur téléphone).
+  - Enchères secrètes quand un joueur refuse un stand, rachat du stand d'un autre, agrandissements jusqu'à l'attraction vedette.
+  - Partie de 8, 12 ou 16 tours, sans élimination : un joueur ruiné repart avec un coup de pouce.
+- Salon plus simple :
+  - Galerie des modes en images, par famille, avec la durée et ce qu'il faut pour jouer, et un bouton « Choisis pour nous ».
+  - « Comment on joue ? » : les règles de chaque mode en trois étapes, dans le salon et pendant la partie (bouton « ? »).
+  - « Inviter » : QR code et lien à copier ou à partager, même avec chacun son écran.
+  - « Compléter à 4 » ajoute les bots d'un coup, et « Lancer la partie » reste toujours visible en bas de l'écran.
+  - Créer une partie est maintenant le grand bouton de la page de jeu.
+- Pendant la partie :
+  - Un son, une vibration et un bandeau préviennent quand c'est à toi de jouer.
+  - Nouveaux sons : compte à rebours, dés, tickets, victoire.
+  - Réactions rapides (👏 😂 😱…) visibles par tous.
+  - L'écran ne se met plus en veille pendant une partie, si le navigateur le permet.
+  - Au podium : « Revanche ! » relance la même partie, et les scores finaux sont affichés.
+- Confort (bouton ⚙️), réglable sur chaque appareil : sons et volume, vibrations, texte plus grand, moins d'animations, plein écran.
+- Corrige le message « Tu es éliminé » affiché à ceux qui regardaient simplement un duel.
+- Bombe à mots : au téléphone, le bouton « Envoyer » ne sort plus de l'écran.
+- Cris en folie, Cache-cache, Défis et Parcours solo disent ce qui manque avant de lancer, au lieu de démarrer pour rien.
+
 ## 0.21.1 — 7 décembre 2026
 - Mises à jour (rzparty-maj, bouton de la page /hote, mettre-a-jour.bat et .sh) : elles ne sont plus bloquées par un fichier modifié sur place (par exemple start.bat, dont seules les fins de ligne différaient). Les modifications locales sont mises de côté avec « git stash », puis le jeu passe directement à la nouvelle version. La mise à jour n'est refusée que si le dossier contient des commits absents de GitHub.
 

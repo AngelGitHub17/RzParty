@@ -45,6 +45,11 @@ export type BoardAction =
   | { type: "task"; taskId: number; answer: unknown }
   | { type: "skip" }
   | { type: "vote"; suspect: string }
+  | { type: "accept" }
+  | { type: "decline" }
+  | { type: "upgrade"; cell: number }
+  | { type: "bid"; amount: number }
+  | { type: "exit"; with: "tickets" | "plan" }
   | { type: "pick"; game: string };
 
 /** Qui rejoint : un profil (par son jeton) ou un invité (par un pseudo). */
@@ -98,6 +103,8 @@ export interface ClientToServerEvents {
   "chef:start": (ack: AckFn) => void;
   /** Le chef arrête la partie (ou quitte le podium) et ramène tout le monde au salon. */
   "chef:backToLobby": (ack: AckFn) => void;
+  /** Au podium : relance tout de suite la même partie, avec les mêmes joueurs et réglages. */
+  "chef:replay": (ack: AckFn) => void;
 
   /** Cherche un profil par son pseudo (la liste complète n'est jamais envoyée aux joueurs). */
   "profile:find": (payload: { name: string }, ack: AckFn<ProfileCard>) => void;
@@ -130,6 +137,8 @@ export interface ClientToServerEvents {
   "game:ready": (ack: AckFn) => void;
   /** Action sur le plateau : lancer le dé, choisir un chemin. */
   "game:action": (payload: BoardAction, ack: AckFn) => void;
+  /** Réaction rapide (une de REACTIONS), montrée à tout le salon. */
+  "player:react": (payload: { emoji: string }) => void;
   /** Action dans le mini-jeu en cours. `round` évite qu'une action en retard touche la manche suivante. */
   "game:input": (payload: { round: number; input: unknown }) => void;
 }
@@ -144,6 +153,8 @@ export interface ServerToClientEvents {
   "room:kicked": () => void;
   /** Petit message à afficher brièvement. */
   "room:notice": (payload: { message: string }) => void;
+  /** Un joueur envoie une réaction. */
+  "room:reaction": (payload: { playerId: string; emoji: string }) => void;
   /** État visible du mini-jeu en cours (spécifique à chaque mini-jeu). */
   "mg:state": (payload: { round: number; state: unknown }) => void;
   /** Information privée du mini-jeu, pour ce joueur seulement. */

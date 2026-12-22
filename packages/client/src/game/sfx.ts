@@ -4,6 +4,7 @@
  * Les navigateurs n'autorisent le son qu'après un premier toucher : `unlockAudio()` est appelé sur un clic.
  */
 import type { CreatureId } from "@rzparty/shared";
+import { prefs } from "../ui/prefs.ts";
 
 let ctx: AudioContext | null = null;
 
@@ -147,8 +148,49 @@ export function hiddenRing(volume = 1): void {
   );
 }
 
+// ───────────── Sons du jeu (réglables et coupables dans « Confort ») ─────────────
+
+/** Joue un petit son d'ambiance, si le son est activé et déjà autorisé par le navigateur. */
+function chime(voices: Voice[], at = 0): void {
+  if (!prefs.sound || !audioReady()) return;
+  play(voices, at, prefs.volume);
+}
+const note = (f: number, d: number, g = 0.3, type: OscillatorType = "triangle"): Voice[] => [{ type, freq: [[0, f]], gain: [[0.01, g], [d * 0.7, g * 0.7], [d, 0]] }];
+
+/** « À toi de jouer ! » : deux notes claires. */
+export function yourTurn(): void {
+  chime(note(659, 0.16));
+  chime(note(988, 0.3), 0.14);
+}
+/** Compte à rebours : trois bips, puis un plus aigu au départ. */
+export function countBeep(go: boolean): void {
+  chime(note(go ? 1047 : 523, go ? 0.4 : 0.14, 0.28));
+}
+export function winRound(): void {
+  [523, 659, 784].forEach((f, i) => chime(note(f, 0.2), i * 0.1));
+}
+export function fanfare(): void {
+  [523, 523, 523, 698, 880, 784, 880].forEach((f, i) => chime(note(f, i === 6 ? 0.7 : 0.18, 0.3), [0, 0.13, 0.26, 0.39, 0.62, 0.82, 0.95][i]!));
+}
+/** Tickets qui tombent. */
+export function coins(): void {
+  chime(note(1319, 0.1, 0.18));
+  chime(note(1760, 0.22, 0.18), 0.07);
+}
+export function payOut(): void {
+  chime([{ type: "triangle", freq: [[0, 440], [0.22, 262]], gain: [[0.01, 0.25], [0.25, 0]] }]);
+}
+/** Dés secoués puis posés. */
+export function diceRoll(): void {
+  for (const [i, at] of [0, 0.09, 0.17, 0.28, 0.42, 0.6].entries()) chime([{ type: "square", freq: [[0, 260 + (i % 3) * 70], [0.03, 160]], gain: [[0.004, 0.12], [0.04, 0]], lowpass: 1800 }], at);
+}
+export function pop(): void {
+  chime([{ type: "sine", freq: [[0, 420], [0.07, 760]], gain: [[0.01, 0.22], [0.1, 0]] }]);
+}
+
 /** Tic de la bombe (plus aigu quand elle chauffe). */
 export function tick(heat: number): void {
+  if (!prefs.sound) return;
   const f = [900, 1200, 1600][heat] ?? 900;
   play([{ type: "square", freq: [[0, f]], gain: [[0.005, 0.18], [0.04, 0]], lowpass: 4000 }]);
 }
@@ -164,6 +206,7 @@ export function buzz(): void {
 }
 
 export function explosion(): void {
+  if (!prefs.sound) return;
   noise(1.4, 0, 900, 0.9);
   play([{ type: "sine", freq: [[0, 120], [0.6, 40]], gain: [[0.01, 0.8], [0.7, 0]] }]);
 }

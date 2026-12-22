@@ -5,38 +5,14 @@
 import "@fontsource-variable/fredoka";
 import "../styles.css";
 import "./site.css";
-import { DEFAULT_GITHUB_REPO, GAME_MODES, findInstallers, type ChangelogEntry, type GameModeId, type InstallerInfo, type InstallerList, type ReleaseInfo } from "@rzparty/shared";
+import { DEFAULT_GITHUB_REPO, GAME_MODES, MODE_ORDER, findInstallers, type ChangelogEntry, type InstallerInfo, type InstallerList, type ReleaseInfo } from "@rzparty/shared";
 import { MINI_GAME_DEFINITIONS } from "@rzparty/minigames/catalog";
+import { MODE_ART } from "../ui/modeArt.ts";
 import { h } from "../ui/dom.ts";
 import { wordmark } from "../ui/brand.ts";
 import { pawn } from "../ui/avatar.ts";
 
 const root = document.getElementById("site")!;
-
-/** Capture d'écran de chaque mode (dans public/site). */
-const MODE_ART: Partial<Record<GameModeId, string>> = {
-  plateau: "/site/plateau.webp",
-  roue: "/site/roue.webp",
-  quiz: "/site/quiz.webp",
-  mots: "/site/mots.webp",
-  survie: "/site/tremplin.webp",
-  ile: "/site/ile.webp",
-  voyage: "/site/voyage.webp",
-  loto: "/site/loto.webp",
-  trios: "/site/trios.webp",
-  bateau: "/site/bateau.webp",
-  paires: "/site/paires.webp",
-  amitie: "/site/amitie.webp",
-  tictac: "/site/tictac.webp",
-  cris: "/site/cris.webp",
-  cache: "/site/cache.webp",
-  intrus: "/site/intrus.webp",
-  libre: "/site/libre.webp",
-  bataille: "/site/bataille.webp",
-  solo: "/site/solo.webp",
-  defis: "/site/defis.webp",
-};
-const MODE_ORDER: GameModeId[] = ["plateau", "ile", "voyage", "survie", "roue", "loto", "trios", "bateau", "paires", "amitie", "quiz", "mots", "tictac", "cris", "cache", "intrus", "libre", "bataille", "solo", "defis"];
 
 const link = (href: string, text: string, cls = "") => h("a", { class: cls, attrs: { href }, text });
 
@@ -82,7 +58,7 @@ const hero = h(
     h("h1", { text: "Le jeu de société à plusieurs, directement dans le navigateur." }),
     h("p", {
       class: "site-hero__sub",
-      text: "Un plateau plein de surprises, une île aux six défis, une trentaine de mini-jeux, un tour du monde, un bingo, un bateau à équilibrer, des paires à retrouver et un quiz entre amis. La télé affiche la partie, les téléphones servent de manettes. Rien à installer pour les joueurs.",
+      text: "Un plateau plein de surprises, une kermesse où l'on achète ses stands, une île aux six défis, une trentaine de mini-jeux, un tour du monde, un bingo, un bateau à équilibrer, des paires à retrouver et un quiz entre amis. La télé affiche la partie, les téléphones servent de manettes. Rien à installer pour les joueurs.",
     }),
     h(
       "div",

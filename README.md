@@ -49,6 +49,13 @@ Au premier lancement, Windows peut demander d'autoriser Node.js sur les **résea
 
 Le premier joueur arrivé devient le chef : il ajoute des bots, règle la partie et la lance.
 
+Dans le salon, « Changer de mode » ouvre la **galerie des modes** (image, durée, besoins, classés par
+famille, ou « Choisis pour nous »), « Comment on joue ? » donne les règles en trois étapes, « Inviter »
+affiche le QR code et le lien, et « Compléter à 4 » ajoute les bots manquants. Pendant la partie :
+`?` rappelle les règles, 😀 envoie une réaction, ⚙️ règle le confort de l'appareil (sons, vibrations,
+texte plus grand, moins d'animations, plein écran). Un son, une vibration et un bandeau préviennent
+quand c'est à toi. Au podium, « Revanche ! » relance la même partie.
+
 ### Profils et avatars
 
 En rejoignant une partie, chaque joueur touche son personnage dans la liste des profils du PC hôte,
@@ -141,6 +148,24 @@ Une course de 72 cases en spirale jusqu'au sommet d'une île, fidèle au mode d'
    se cumulent : tomber sur une autre case Éruption pendant l'éruption ajoute −4, soit −8, −12…) et crâne (direction le volcan).
 5. Le volcan est une petite piste à part : la case « Cri » ou la sortie ramènent sur l'île, à la case
    d'où l'on est tombé.
+
+### Mode La Grande Kermesse
+
+Un tour de fête foraine en 28 cases : on achète des stands, les visiteurs paient, le plus riche gagne.
+
+1. Chacun part de l'Entrée avec 800 tickets et lance deux dés. Un double fait rejouer ; trois doubles
+   d'affilée envoient au Labyrinthe. Passer par l'Entrée rapporte 200 tickets.
+2. **Stand libre** : on l'achète, ou il part aux **enchères secrètes** (une offre chacun, la plus haute
+   paie son offre ; réglage « Stand refusé »). **Stand d'un autre** : on paie la visite, puis on peut le
+   racheter au double de sa valeur, sauf une attraction vedette. **Son propre stand** : on peut l'agrandir.
+3. Une **allée complète** (3 stands) multiplie les prix par 1,5 et permet d'agrandir ses stands avant
+   chaque lancer, jusqu'à 3 niveaux. Les deux petits trains rapportent 40 tickets, 100 si on a les deux.
+4. Autres cases : surprises, ring des duels (100 tickets en jeu dans un mini-jeu), grand nettoyage
+   (10 % de ses tickets), fontaine (on y ramasse toutes les amendes), clown (envoie au Labyrinthe).
+   On sort du Labyrinthe avec un double, 50 tickets ou un plan ; au 3e essai, on sort en payant.
+5. Tous les 2 tours, un mini-jeu rapporte 120, 70, 40 ou 20 tickets.
+6. **Personne n'est éliminé** : à court de tickets, on revend ses stands à moitié prix, et un joueur
+   ruiné repart avec 200 tickets. La partie s'arrête après 8, 12 ou 16 tours.
 
 ### Mode Grande Roue
 

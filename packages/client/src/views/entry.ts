@@ -247,9 +247,11 @@ export function mountEntry(shell: HTMLElement, opts: EntryOptions): () => void {
     };
 
     const avatar = c.kind === "profile" ? c.profile.avatar : DEFAULT_AVATAR;
+    // Sans code dans l'adresse, on vient le plus souvent pour ouvrir une partie : c'est le grand bouton.
+    const host = opts.variant === "jouer" && !opts.urlCode;
     const form = h(
       "form",
-      { class: "panel entry__form", on: { submit: (e) => (e.preventDefault(), void submit("join")) } },
+      { class: "panel entry__form", on: { submit: (e) => (e.preventDefault(), void submit(host && !codeInput.value.trim() ? "create" : "join")) } },
       h("div", { class: "entry__pawn" }, avatarSvg(avatar, { size: 96 })),
       c.kind === "profile"
         ? h(
@@ -273,11 +275,13 @@ export function mountEntry(shell: HTMLElement, opts: EntryOptions): () => void {
       nameInput,
       nameInput ? liveNameHint(nameInput) : null,
       nameInput ? nameRulesBlock() : null,
+      host ? h("button", { class: "btn btn--go btn--big entry__create", attrs: { type: "button" }, text: "Créer une partie", on: { click: () => void submit("create") } }) : null,
+      host ? h("p", { class: "entry__or", text: "ou rejoins des amis" }) : null,
       h("label", { attrs: { for: "p-code" }, text: "Code du salon" }),
-      codeInput,
+      h("div", { class: host ? "entry__code" : "" }, codeInput, host ? h("button", { class: "btn btn--ghost", attrs: { type: "submit" }, text: "Rejoindre" }) : null),
       error,
-      h("button", { class: "btn btn--go btn--big", attrs: { type: "submit" }, text: "Rejoindre" }),
-      opts.variant === "jouer"
+      host ? null : h("button", { class: "btn btn--go btn--big", attrs: { type: "submit" }, text: opts.urlCode ? `Rejoindre le salon ${opts.urlCode}` : "Rejoindre" }),
+      opts.variant === "jouer" && !host
         ? h(
             "div",
             { class: "entry__alt" },
@@ -286,7 +290,7 @@ export function mountEntry(shell: HTMLElement, opts: EntryOptions): () => void {
           )
         : null,
     );
-    queueMicrotask(() => (nameInput && !nameInput.value ? nameInput : opts.urlCode ? null : codeInput)?.focus());
+    queueMicrotask(() => (nameInput && !nameInput.value ? nameInput : opts.urlCode || opts.variant === "jouer" ? null : codeInput)?.focus());
     return form;
   }
 

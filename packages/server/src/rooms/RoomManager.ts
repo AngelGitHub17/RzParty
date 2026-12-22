@@ -105,6 +105,16 @@ export class RoomManager {
     return this.bindings.get(socketId);
   }
 
+  /** Salon et joueur de cette connexion (null pour un écran commun ou une connexion sans place). */
+  seatOf(socketId: string): { code: string; playerId: string } | null {
+    try {
+      const { room, player } = this.requirePlayer(socketId);
+      return { code: room.code, playerId: player.id };
+    } catch {
+      return null;
+    }
+  }
+
   // ───────────── Écran commun ─────────────
 
   createSharedRoom(socketId: string): Room {
@@ -326,6 +336,13 @@ export class RoomManager {
     room.phase = "salon";
     for (const p of room.humans) if (!p.connected) this.holdSeat(room, p);
     this.events.changed(room.code);
+  }
+
+  /** La revanche se lance seulement depuis le podium (jamais au milieu d'une partie). */
+  checkCanReplay(socketId: string): void {
+    const { room } = this.requireChef(socketId);
+    if (room.phase !== "partie" || room.game?.snapshot().stage !== "podium") throw new RoomError(ERRORS.noGame);
+    if (room.players.length < MIN_PLAYERS_TO_START) throw new RoomError(ERRORS.notEnoughPlayers);
   }
 
   gameReady(socketId: string): void {

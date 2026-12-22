@@ -27,15 +27,17 @@ import {
   SOLO_STAGE_CHOICES,
   SOLO_LIVES_CHOICES,
   DEFIS_HEART_CHOICES,
+  KERMESSE_ROUND_CHOICES,
+  modeNeeds,
   type BotPersonality,
   type Difficulty,
-  type GameModeId,
   type PublicPlayer,
   type RoomSnapshot,
   type SettingsPatch,
 } from "@rzparty/shared";
 import { h, svg } from "./dom.ts";
 import { playerAvatar } from "./avatar.ts";
+import { modeCard } from "./modePicker.ts";
 import { boardConfigPanel } from "./boardConfigPanel.ts";
 import { activeMiniGames, miniGamePicker } from "./miniGamePicker.ts";
 
@@ -181,7 +183,6 @@ function segmented<T extends string | number>(
 export interface ChefActions {
   update(patch: SettingsPatch): void;
   addBot(personality: BotPersonality): void;
-  start(): void;
 }
 
 /** Ce qui empêche de lancer la partie, ou null si tout est prêt. */
@@ -190,30 +191,89 @@ export function startBlocker(snapshot: RoomSnapshot): string | null {
   if (snapshot.settings.mode === "plateau" && snapshot.settings.teams > snapshot.players.length) {
     return `Il faut au moins ${snapshot.settings.teams} joueurs pour ${snapshot.settings.teams} équipes.`;
   }
+  const need = modeNeeds(snapshot.settings.mode, snapshot.players);
+  if (need) return need;
   if (!snapshot.availableModes.includes(snapshot.settings.mode)) {
     return `Le mode ${GAME_MODES[snapshot.settings.mode].label} arrive dans une prochaine version.`;
   }
   return null;
 }
 
-/** Réglages du salon, modifiables uniquement par le chef. */
+/** Bots : complète la table d'un toucher, ou choisis chaque caractère. */
+let botsOpen = false;
+export function renderBotPanel(snapshot: RoomSnapshot, actions: ChefActions): HTMLElement {
+  const count = snapshot.players.length;
+  const full = count >= MAX_PLAYERS;
+  const kinds = Object.keys(BOT_PERSONALITIES) as BotPersonality[];
+  const fill = (target: number) => {
+    // Des caractères variés, en partant d'un au hasard.
+    const from = Math.floor(Math.random() * kinds.length);
+    for (let k = 0; k < target - count; k++) actions.addBot(kinds[(from + k) % kinds.length]!);
+  };
+  return h(
+    "div",
+    { class: "bots" },
+    h(
+      "div",
+      { class: "bots__quick" },
+      h("button", { class: "btn btn--ghost btn--small", attrs: { type: "button", disabled: full }, text: "🤖 Ajouter un bot", on: { click: () => fill(count + 1) } }),
+      count < 4 ? h("button", { class: "btn btn--ghost btn--small", attrs: { type: "button" }, text: "Compléter à 4", on: { click: () => fill(4) } }) : null,
+    ),
+    h(
+      "details",
+      { class: "cfg", attrs: { open: botsOpen }, on: { toggle: (e) => (botsOpen = (e.target as HTMLDetailsElement).open) } },
+      h("summary", { text: `Réglages des bots · ${DIFFICULTIES[snapshot.settings.botDifficulty].label.toLowerCase()}` }),
+      segmented(
+        "Niveau des bots",
+        (Object.keys(DIFFICULTIES) as Difficulty[]).map((d) => ({ value: d, label: DIFFICULTIES[d].label })),
+        snapshot.settings.botDifficulty,
+        (botDifficulty) => actions.update({ botDifficulty }),
+      ),
+      h(
+        "fieldset",
+        { class: "field" },
+        h("legend", { text: "Ajouter un bot précis" }),
+        h(
+          "div",
+          { class: "bot-picker" },
+          ...kinds.map((id) =>
+            h(
+              "button",
+              { class: "bot-btn", attrs: { type: "button", disabled: full, title: BOT_PERSONALITIES[id].description }, on: { click: () => actions.addBot(id) } },
+              h("strong", { text: BOT_PERSONALITIES[id].label }),
+              h("small", { text: BOT_PERSONALITIES[id].description }),
+            ),
+          ),
+        ),
+      ),
+    ),
+    full ? h("p", { class: "muted field-help", text: "Le salon est complet." }) : null,
+  );
+}
+
+/** Barre de lancement, toujours visible en bas de l'écran du chef. */
+export function renderLaunchBar(snapshot: RoomSnapshot, start: () => void): HTMLElement {
+  const blocker = startBlocker(snapshot);
+  const n = snapshot.players.length;
+  return h(
+    "div",
+    { class: "launch" },
+    h("p", { class: "launch__info" }, h("strong", { text: GAME_MODES[snapshot.settings.mode].label }), h("span", { text: blocker ?? `${n} joueurs, tout est prêt !` })),
+    h("button", { class: "btn btn--go launch__go", attrs: { type: "button", disabled: blocker !== null }, text: "Lancer la partie", on: { click: start } }),
+  );
+}
+
+/** Mode et réglages du salon, modifiables uniquement par le chef. */
 export function renderChefPanel(snapshot: RoomSnapshot, actions: ChefActions): HTMLElement {
   const s = snapshot.settings;
-  const full = snapshot.players.length >= MAX_PLAYERS;
-  const blocker = startBlocker(snapshot);
-
-  const modeOptions = (Object.keys(GAME_MODES) as GameModeId[]).map((id) => ({
-    value: id,
-    label: GAME_MODES[id].label,
-    note: snapshot.availableModes.includes(id) ? undefined : "bientôt",
-  }));
-
   return h(
+    "div",
+    { class: "chef" },
+    modeCard(snapshot, (mode) => actions.update({ mode })),
+    h(
     "section",
     { class: "panel chef-panel", attrs: { "aria-label": "Réglages du chef" } },
     h("h2", { text: "Réglages de la partie" }),
-    segmented("Mode de jeu", modeOptions, s.mode, (mode) => actions.update({ mode }), "segmented--modes"),
-    h("p", { class: "muted field-help", text: GAME_MODES[s.mode].description }),
     s.mode === "survie"
       ? h(
           "div",
@@ -281,6 +341,13 @@ export function renderChefPanel(snapshot: RoomSnapshot, actions: ChefActions): H
       ? segmented("Nombre de manches", LIBRE_ROUND_CHOICES.map((n) => ({ value: n as number, label: `${n} manches` })), s.libre.rounds, (rounds) => actions.update({ libre: { rounds } }))
       : s.mode === "tictac"
       ? segmented("Nombre de bombes", TICTAC_BOMB_CHOICES.map((n) => ({ value: n as number, label: `${n} bombes` })), s.tictac.bombs, (bombs) => actions.update({ tictac: { bombs } }))
+      : s.mode === "kermesse"
+      ? h(
+          "div",
+          { class: "settings-stack" },
+          segmented("Durée", KERMESSE_ROUND_CHOICES.map((n, i) => ({ value: n as number, label: `${n} tours`, note: ["plus courte", "normale", "plus longue"][i] })), s.kermesse.rounds, (rounds) => actions.update({ kermesse: { rounds } })),
+          segmented("Stand refusé", [{ value: "oui", label: "Aux enchères", note: "tout le monde peut l'avoir" }, { value: "non", label: "Reste libre", note: "plus rapide" }], s.kermesse.auctions ? "oui" : "non", (v) => actions.update({ kermesse: { auctions: v === "oui" } })),
+        )
       : s.mode === "ile"
       ? null
       : s.mode === "roue"
@@ -315,36 +382,7 @@ export function renderChefPanel(snapshot: RoomSnapshot, actions: ChefActions): H
     s.mode === "plateau" && s.teams ? h("p", { class: "muted field-help", text: "Les coéquipiers partagent leurs pièces, les mini-jeux sont classés par équipe, et toute l'équipe gagne dès qu'un membre arrive." }) : null,
     s.mode === "plateau" && s.board.size === "perso" ? boardConfigPanel(s.board.custom, (custom) => actions.update({ board: { custom } })) : null,
     miniGamePicker(s.miniGames, (miniGames) => actions.update({ miniGames })),
-    segmented(
-      "Niveau des bots",
-      (Object.keys(DIFFICULTIES) as Difficulty[]).map((d) => ({ value: d, label: DIFFICULTIES[d].label })),
-      s.botDifficulty,
-      (botDifficulty) => actions.update({ botDifficulty }),
     ),
-    h(
-      "fieldset",
-      { class: "field" },
-      h("legend", { text: "Ajouter un bot" }),
-      h(
-        "div",
-        { class: "bot-picker" },
-        ...(Object.keys(BOT_PERSONALITIES) as BotPersonality[]).map((id) =>
-          h(
-            "button",
-            {
-              class: "bot-btn",
-              attrs: { type: "button", disabled: full, title: BOT_PERSONALITIES[id].description },
-              on: { click: () => actions.addBot(id) },
-            },
-            h("strong", { text: BOT_PERSONALITIES[id].label }),
-            h("small", { text: BOT_PERSONALITIES[id].description }),
-          ),
-        ),
-      ),
-      full ? h("p", { class: "muted field-help", text: "Le salon est complet." }) : null,
-    ),
-    h("button", { class: "btn btn--go btn--big", attrs: { type: "button", disabled: blocker !== null }, text: "Lancer la partie", on: { click: actions.start } }),
-    blocker ? h("p", { class: "muted field-help center", text: blocker }) : null,
   );
 }
 
@@ -381,6 +419,7 @@ function baseSummary(snapshot: RoomSnapshot): string {
   if (s.mode === "intrus") return `${mode}, ${s.intrus.rounds} manches, ${bots}`;
   if (s.mode === "libre") return `${mode}, ${s.libre.rounds} manches choisies par le chef, ${bots}`;
   if (s.mode === "tictac") return `${mode}, ${s.tictac.bombs} bombes, ${bots}`;
+  if (s.mode === "kermesse") return `${mode}, ${s.kermesse.rounds} tours, ${s.kermesse.auctions ? "avec" : "sans"} enchères, ${bots}`;
   if (s.mode === "roue") return `${mode}, ${s.wheel.rounds} tours, bots ${DIFFICULTIES[s.botDifficulty].label.toLowerCase()}`;
   const teams = s.teams ? `, ${s.teams} équipes` : "";
   return `${mode}${teams}, plateau ${BOARD_SIZES[s.board.size].label.toLowerCase()} (${cells} cases), bots ${DIFFICULTIES[s.botDifficulty].label.toLowerCase()}`;

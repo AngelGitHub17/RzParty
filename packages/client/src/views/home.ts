@@ -3,6 +3,7 @@ import { h } from "../ui/dom.ts";
 import { wordmark } from "../ui/brand.ts";
 import { pawn } from "../ui/avatar.ts";
 import { fetchServerInfo } from "../net/connection.ts";
+import { comfortButton } from "../ui/comfort.ts";
 import type { View } from "../main.ts";
 
 /** Page d'accueil : choisir comment on joue, ou rejoindre avec un code. */
@@ -70,6 +71,7 @@ export const homeView: View = (root, { navigate }) => {
     h(
       "main",
       { class: "home" },
+      comfortButton("home__comfort"),
       notice,
       h("header", { class: "home__head" }, wordmark("big"), tag),
       h(

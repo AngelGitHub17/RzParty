@@ -78,6 +78,10 @@ export const GAME_MODES: Record<GameModeId, { label: string; description: string
     label: "Défis",
     description: "Tous ensemble contre les bots ! À chaque mini-jeu, votre meilleur joueur doit finir devant le meilleur bot : défi réussi, des points pour l'équipe (et un multiplicateur qui grimpe) ; défi raté, un cœur en moins. Les bots deviennent de plus en plus forts. Battez le record ! Il faut au moins un bot.",
   },
+  kermesse: {
+    label: "La Grande Kermesse",
+    description: "Fais le tour de la fête foraine et achète les stands où tu t'arrêtes. Les visiteurs te paient des tickets, surtout si tu as toute l'allée et que tu agrandis tes stands ! Enchères, rachats, surprises, duels et mini-jeux. Le plus riche à la fermeture gagne, et personne n'est éliminé.",
+  },
   roue: {
     label: "Grande Roue",
     description: "Joueurs et banque partent avec 500 médailles. La roue donne ou prend des médailles, gonfle la banque, ou lance une Bataille, un 1 contre tous ou un Duel. Elle change trois fois, et les prolongations durent jusqu'à la Bataille finale !",

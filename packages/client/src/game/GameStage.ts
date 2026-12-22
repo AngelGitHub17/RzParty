@@ -1,10 +1,15 @@
 import { DECOR_3D, MINI_GAME_VIEWS, celebrate, decor3D, type MiniGameView, type ViewLayout } from "@rzparty/minigames/client";
-import { GAME_MODES, PLAYER_COLORS, TEAMS, normalizeAvatar, type GameSnapshot, type PublicPlayer, type RoomSnapshot } from "@rzparty/shared";
+import { GAME_MODES, PLAYER_COLORS, REACTIONS, TEAMS, normalizeAvatar, type GameSnapshot, type PublicPlayer, type RoomSnapshot, type Standing } from "@rzparty/shared";
 import { request, socket, ServerError } from "../net/connection.ts";
 import { append, clear, everyFrame, h, svg } from "../ui/dom.ts";
 import { avatarSvg, playerAvatar } from "../ui/avatar.ts";
 import { toast } from "../ui/toast.ts";
+import { comfortButton, openComfort } from "../ui/comfort.ts";
+import { openModeHelp } from "../ui/modePicker.ts";
+import { buzzPhone } from "../ui/prefs.ts";
 import { serverNow } from "./clock.ts";
+import { countBeep, fanfare, keepAwake, pop, unlockAudio, winRound, yourTurn } from "./sfx.ts";
+import { waitingFor } from "./turns.ts";
 import { BONUS_DIE_NAMES, BoardView, COIN } from "./BoardView.ts";
 import { WheelView } from "./WheelView.ts";
 import { LotoView } from "./LotoView.ts";
@@ -24,6 +29,7 @@ import { LibreView } from "./LibreView.ts";
 import { BatailleView } from "./BatailleView.ts";
 import { SoloView } from "./SoloView.ts";
 import { DefisView } from "./DefisView.ts";
+import { KermesseView } from "./KermesseView.ts";
 
 /** Écrans des modes de jeu hors mini-jeux (une classe par étape). */
 interface ModeView {
@@ -49,6 +55,7 @@ const MODE_VIEWS: Record<string, new (root: HTMLElement, layout: ViewLayout, meI
   bataille: BatailleView,
   solo: SoloView,
   defis: DefisView,
+  kermesse: KermesseView,
 };
 import { obfuscated } from "../ui/obfuscate.ts";
 
@@ -87,6 +94,12 @@ export class GameStage {
   private readonly el: HTMLElement;
   private readonly top: HTMLElement;
   private readonly main: HTMLElement;
+  private readonly tools: HTMLElement;
+  private readonly turnBanner = h("div", { class: "turn-banner", attrs: { role: "status", hidden: true } });
+  private turnKey: string | null = null;
+  private wasPodium = false;
+  private announced = "";
+  private readonly releaseScreen = keepAwake();
 
   constructor(
     private readonly root: HTMLElement,
@@ -95,15 +108,29 @@ export class GameStage {
   ) {
     this.top = h("header", { class: "gs__top" });
     this.main = h("main", { class: "gs__main" });
-    this.el = h("div", { class: `gs gs--${layout}` }, this.top, this.main);
+    this.tools = h(
+      "div",
+      { class: "gs__tools" },
+      layout !== "tv" && meId ? this.reactionBar() : null,
+      h("button", { class: "icon-btn icon-btn--soft", attrs: { type: "button", "aria-label": "Comment on joue ?", title: "Comment on joue ?" }, text: "?", on: { click: () => this.help() } }),
+      comfortButton("gs__comfort"),
+    );
+    this.el = h("div", { class: `gs gs--${layout}` }, this.top, this.turnBanner, this.main);
+    // Les navigateurs n'autorisent le son qu'après un premier toucher.
+    unlockAudio();
+    this.el.addEventListener("pointerdown", unlockAudio, { capture: true });
     root.append(this.el);
     socket.on("mg:state", this.onMgState);
     socket.on("mg:private", this.onMgPrivate);
+    socket.on("room:reaction", this.onReaction);
   }
 
   destroy(): void {
     socket.off("mg:state", this.onMgState);
     socket.off("mg:private", this.onMgPrivate);
+    socket.off("room:reaction", this.onReaction);
+    this.releaseScreen();
+    document.title = "RzParty";
     this.unmountView();
     this.boardView?.destroy();
     this.modeView?.view.destroy();
@@ -115,7 +142,18 @@ export class GameStage {
     this.room = room;
     const game = room.game;
     if (!game) return;
+    // Revanche : la nouvelle partie repart de la manche 1, on oublie tout de la précédente.
+    if (this.wasPodium && game.stage !== "podium") {
+      this.unmountView();
+      this.latest.clear();
+      this.stageKey = "";
+      this.celebrated = "";
+      this.announced = "";
+    }
+    this.wasPodium = game.stage === "podium";
     this.renderTop(room, game);
+    this.checkTurn(game);
+    this.el.dataset.stage = game.stage;
 
     // On ne reconstruit la zone principale que si l'étape change (sinon on met à jour sur place).
     const key = `${game.round}:${game.stage}`;
@@ -135,7 +173,6 @@ export class GameStage {
 
   private renderTop(room: RoomSnapshot, game: GameSnapshot): void {
     clear(this.top);
-    const { rule, lives } = room.settings.survival;
     const chips = game.standings
       .map((s) => ({ s, p: room.players.find((p) => p.id === s.playerId) }))
       .filter((x): x is { s: typeof x.s; p: PublicPlayer } => Boolean(x.p));
@@ -148,62 +185,113 @@ export class GameStage {
         ...chips.map(({ s, p }) =>
           h(
             "li",
-            { class: `chip${s.eliminated ? " chip--out" : ""}${p.id === this.meId ? " chip--me" : ""}${p.connected ? "" : " chip--away"}` },
+            { class: `chip${s.eliminated ? " chip--out" : ""}${p.id === this.meId ? " chip--me" : ""}${p.connected ? "" : " chip--away"}`, attrs: { "data-player": p.id } },
             playerAvatar(p, { sleepy: s.eliminated || !p.connected, size: 30 }),
             h("span", { class: "chip__name", text: p.name }),
             game.board?.teams ? h("span", { class: "team-dot", style: { background: TEAMS[game.board.teams[p.id]!]?.hex }, attrs: { title: TEAMS[game.board.teams[p.id]!]?.label } }) : null,
-            game.mode === "roue"
-              ? h("strong", { class: "chip__score", text: `🏅 ${s.score}` })
-              : game.mode === "loto"
-              ? h("strong", { class: "chip__score", text: `${s.score}/16` })
-              : game.mode === "trios" || game.mode === "paires"
-              ? h("strong", { class: "chip__score", text: game.mode === "paires" ? `${s.score} paire${s.score > 1 ? "s" : ""}` : `${s.score} pt${s.score > 1 ? "s" : ""}` })
-              : game.mode === "bateau"
-              ? h("strong", { class: "chip__score", text: `⛵ ${s.score}` })
-              : game.mode === "amitie"
-              ? h("strong", { class: "chip__score", text: `💞 ${s.score} %` })
-              : game.mode === "ile"
-              ? h("strong", { class: "chip__score", text: game.ile?.pawns[s.playerId]?.volcano !== null && game.ile?.pawns[s.playerId]?.volcano !== undefined ? "🌋" : (game.ile?.pawns[s.playerId]?.cell ?? 0) >= 72 ? "🗿 sommet" : `case ${game.ile?.pawns[s.playerId]?.cell ?? 0}` })
-              : game.mode === "quiz"
-              ? h("strong", { class: "chip__score", text: `${s.score} pt${s.score > 1 ? "s" : ""}` })
-              : game.mode === "mots" || game.mode === "tictac"
-              ? h("strong", { class: "chip__score", text: `💥 ${s.score}` })
-              : game.mode === "cris" || game.mode === "cache" || game.mode === "intrus" || game.mode === "libre"
-              ? h("strong", { class: "chip__score", text: `${s.score} pt${s.score > 1 ? "s" : ""}` })
-              : game.mode === "bataille"
-              ? h("strong", { class: "chip__score", text: `${game.bataille?.teams[0].includes(p.id) ? "☀️" : "🌙"} ${s.score}` })
-              : game.mode === "solo" && game.solo && p.id in game.solo.progress
-              ? h("strong", { class: "chip__score", text: `🚩 ${s.score}/${game.solo.stages} · ${"❤️".repeat(Math.max(0, s.lives))}` })
-              : game.mode === "solo" || game.mode === "defis"
-              ? h("strong", { class: "chip__score", text: game.mode === "defis" && game.defis && !p.isBot ? `⭐ ${s.score}` : "🤖 adversaire" })
-              : game.mode === "voyage"
-              ? h("strong", { class: "chip__score", text: `📷 ${s.score} · 🪙 ${game.globe?.coins[p.id] ?? 0}` })
-              : game.mode === "plateau"
-              ? h(
-                  "span",
-                  { class: "chip__coins" },
-                  svg(COIN),
-                  game.board?.scrambled ? obfuscated(2) : h("strong", { text: String(s.score) }),
-                  game.board
-                    ? game.board.scrambled
-                      ? h("small", {}, "· ", obfuscated(2), " cases")
-                      : h("small", { text: game.board.remaining[p.id] === 0 ? "arrivé" : `· ${game.board.remaining[p.id]} cases` })
-                    : null,
-                )
-              : rule === "vies"
-              ? h(
-                  "span",
-                  { class: "chip__lives", attrs: { "aria-label": `${s.lives} vie${s.lives > 1 ? "s" : ""}` } },
-                  ...Array.from({ length: lives }, (_, i) => svg(i < s.lives ? HEART : HEART_EMPTY)),
-                )
-              : h("strong", { class: "chip__score", text: `${s.score} pt${s.score > 1 ? "s" : ""}` }),
+            this.scoreOf(room, game, s, p),
           ),
         ),
       ),
+      this.tools,
       this.layout !== "tv" && me?.isChef && game.stage !== "podium"
         ? h("button", { class: "btn btn--ghost btn--small gs__stop", attrs: { type: "button", "aria-label": "Arrêter la partie", title: "Arrêter la partie" }, on: { click: () => this.confirmStop() } }, h("span", { class: "gs__stop-icon", text: "✕" }), h("span", { class: "gs__stop-text", text: "Arrêter la partie" }))
         : null,
     ]);
+  }
+
+  /** Situation d'un joueur, dans l'unité du mode (vies, points, tickets…). */
+  private scoreOf(room: RoomSnapshot, game: GameSnapshot, s: Standing, p: PublicPlayer): HTMLElement {
+    const { rule, lives } = room.settings.survival;
+    return game.mode === "roue"
+      ? h("strong", { class: "chip__score", text: `🏅 ${s.score}` })
+      : game.mode === "loto"
+      ? h("strong", { class: "chip__score", text: `${s.score}/16` })
+      : game.mode === "trios" || game.mode === "paires"
+      ? h("strong", { class: "chip__score", text: game.mode === "paires" ? `${s.score} paire${s.score > 1 ? "s" : ""}` : `${s.score} pt${s.score > 1 ? "s" : ""}` })
+      : game.mode === "bateau"
+      ? h("strong", { class: "chip__score", text: `⛵ ${s.score}` })
+      : game.mode === "amitie"
+      ? h("strong", { class: "chip__score", text: `💞 ${s.score} %` })
+      : game.mode === "ile"
+      ? h("strong", { class: "chip__score", text: game.ile?.pawns[s.playerId]?.volcano !== null && game.ile?.pawns[s.playerId]?.volcano !== undefined ? "🌋" : (game.ile?.pawns[s.playerId]?.cell ?? 0) >= 72 ? "🗿 sommet" : `case ${game.ile?.pawns[s.playerId]?.cell ?? 0}` })
+      : game.mode === "quiz"
+      ? h("strong", { class: "chip__score", text: `${s.score} pt${s.score > 1 ? "s" : ""}` })
+      : game.mode === "mots" || game.mode === "tictac"
+      ? h("strong", { class: "chip__score", text: `💥 ${s.score}` })
+      : game.mode === "cris" || game.mode === "cache" || game.mode === "intrus" || game.mode === "libre"
+      ? h("strong", { class: "chip__score", text: `${s.score} pt${s.score > 1 ? "s" : ""}` })
+      : game.mode === "bataille"
+      ? h("strong", { class: "chip__score", text: `${game.bataille?.teams[0].includes(p.id) ? "☀️" : "🌙"} ${s.score}` })
+      : game.mode === "solo" && game.solo && p.id in game.solo.progress
+      ? h("strong", { class: "chip__score", text: `🚩 ${s.score}/${game.solo.stages}${s.lives > 0 ? ` · ${"❤️".repeat(s.lives)}` : ""}` })
+      : game.mode === "solo" || game.mode === "defis"
+      ? h("strong", { class: "chip__score", text: game.mode === "defis" && game.defis && !p.isBot ? `⭐ ${s.score}` : "🤖 adversaire" })
+      : game.mode === "kermesse"
+      ? h("strong", { class: "chip__score", text: `🎟️ ${game.kermesse?.cash[p.id] ?? s.score}` })
+      : game.mode === "voyage"
+      ? h("strong", { class: "chip__score", text: `📷 ${s.score} · 🪙 ${game.globe?.coins[p.id] ?? 0}` })
+      : game.mode === "plateau"
+      ? h(
+          "span",
+          { class: "chip__coins" },
+          svg(COIN),
+          game.board?.scrambled ? obfuscated(2) : h("strong", { text: String(s.score) }),
+          game.board
+            ? game.board.scrambled
+              ? h("small", {}, "· ", obfuscated(2), " cases")
+              : h("small", { text: game.board.remaining[p.id] === 0 ? "arrivé" : `· ${game.board.remaining[p.id]} cases` })
+            : null,
+        )
+      : rule === "vies"
+      ? h(
+          "span",
+          { class: "chip__lives", attrs: { "aria-label": `${s.lives} vie${s.lives > 1 ? "s" : ""}` } },
+          ...Array.from({ length: lives }, (_, i) => svg(i < s.lives ? HEART : HEART_EMPTY)),
+        )
+      : h("strong", { class: "chip__score", text: `${s.score} pt${s.score > 1 ? "s" : ""}` });
+  }
+
+  // ───────────── À toi de jouer, réactions ─────────────
+
+  /** Prévient une fois (son, vibration, bandeau, titre de l'onglet) quand le jeu attend ce joueur. */
+  private checkTurn(game: GameSnapshot): void {
+    const key = this.meId ? waitingFor(game, this.meId) : null;
+    if (key === this.turnKey) return;
+    this.turnKey = key;
+    this.turnBanner.hidden = !key;
+    document.title = key ? "● À toi de jouer ! · RzParty" : "RzParty";
+    // Une seule annonce par tour, même si le jeu nous redemande quelque chose juste après.
+    if (!key || key === this.announced) return void (this.turnBanner.hidden = true);
+    this.announced = key;
+    yourTurn();
+    buzzPhone([60, 50, 90]);
+    this.turnBanner.textContent = key.startsWith("enchere") ? "Enchère : fais ton offre !" : "À toi de jouer !";
+    this.turnBanner.classList.remove("is-in");
+    void this.turnBanner.offsetWidth;
+    this.turnBanner.classList.add("is-in");
+  }
+
+  private onReaction = ({ playerId, emoji }: { playerId: string; emoji: string }) => {
+    const chip = this.top.querySelector<HTMLElement>(`[data-player="${CSS.escape(playerId)}"]`);
+    if (!chip) return;
+    const at = chip.getBoundingClientRect();
+    const bubble = h("span", { class: "reaction", text: emoji, attrs: { "aria-hidden": "true" }, style: { left: `${Math.min(window.innerWidth - 40, Math.max(24, at.left + at.width / 2))}px`, top: `${at.bottom + 4}px` } });
+    document.body.append(bubble);
+    pop();
+    setTimeout(() => bubble.remove(), 2200);
+  };
+
+  private reactionBar(): HTMLElement {
+    const tray = h("div", { class: "react__tray", attrs: { hidden: true, role: "group", "aria-label": "Réactions" } }, ...REACTIONS.map((emoji) => h("button", { attrs: { type: "button", "aria-label": `Envoyer ${emoji}` }, text: emoji, on: { click: () => (socket.emit("player:react", { emoji }), (tray.hidden = true)) } })));
+    return h("div", { class: "react" }, tray, h("button", { class: "icon-btn icon-btn--soft react__open", attrs: { type: "button", "aria-label": "Envoyer une réaction", title: "Réagir" }, text: "😀", on: { click: () => (tray.hidden = !tray.hidden) } }));
+  }
+
+  private help(): void {
+    const game = this.room?.game;
+    if (!game) return;
+    const mg = game.miniGame;
+    openModeHelp(game.mode, () => openComfort(), mg && ["intro", "countdown", "play"].includes(game.stage) ? [h("div", { class: "mode-help__mg" }, h("strong", { text: `Mini-jeu : ${mg.name}` }), h("p", { text: mg.rules }))] : []);
   }
 
   // ───────────── Étapes ─────────────
@@ -252,7 +340,8 @@ export class GameStage {
       case "libre":
       case "bataille":
       case "solo":
-      case "defis": {
+      case "defis":
+      case "kermesse": {
         if (!this.modeView) this.modeView = { stage: game.stage, view: new MODE_VIEWS[game.stage]!(this.main, this.layout, this.meId) };
         this.modeView.view.update(room);
         return;
@@ -262,6 +351,7 @@ export class GameStage {
         // Pluie de confettis sur le podium, une fois.
         if (this.celebrated !== "podium") {
           this.celebrated = "podium";
+          fanfare();
           const winners = [...this.main.querySelectorAll(".podium__winner")];
           for (let k = 0; k < 3; k++) winners.forEach((el, i) => setTimeout(() => el.isConnected && celebrate(el, { count: 34 }), 300 + k * 600 + i * 120));
         }
@@ -290,6 +380,10 @@ export class GameStage {
               ? `${room.players.find((p) => p.id === game.ile?.turn?.playerId)?.name ?? "?"} seul contre tous ! S'il fait mieux que la moyenne des autres : 10 cases en avant · ${CATEGORY_LABELS[mg.category] ?? mg.category}`
               : game.purpose === "ileduel"
               ? `Duel ! ${game.participants.map((id) => room.players.find((p) => p.id === id)?.name ?? "?").join(" contre ")} : si le lanceur gagne, +7 cases pour lui et −7 pour l'autre · ${CATEGORY_LABELS[mg.category] ?? mg.category}`
+              : game.purpose === "kermesse"
+              ? `Mini-jeu pour tout le monde : 120, 70, 40 ou 20 tickets selon ta place · ${CATEGORY_LABELS[mg.category] ?? mg.category}`
+              : game.purpose === "kermesseduel"
+              ? `Duel ! ${game.participants.map((id) => room.players.find((p) => p.id === id)?.name ?? "?").join(" contre ")} : le gagnant prend 100 tickets au perdant · ${CATEGORY_LABELS[mg.category] ?? mg.category}`
               : game.purpose === "ordre" && game.mode !== "trios"
               ? `Qui commence ? Ce mini-jeu décide de l'ordre de jeu · ${CATEGORY_LABELS[mg.category] ?? mg.category}`
               : game.purpose === "loto"
@@ -338,7 +432,7 @@ export class GameStage {
           : amIn
             ? h("p", { class: "intro__wait", text: "Prêt ! On attend les autres…" })
             : this.layout !== "tv" && this.meId
-              ? h("p", { class: "intro__wait", text: "Tu es éliminé : tu regardes cette manche." })
+              ? h("p", { class: "intro__wait", text: game.standings.find((s) => s.playerId === this.meId)?.eliminated ? "Tu es éliminé : tu regardes cette manche." : "Tu ne joues pas cette fois : regarde le match !" })
               : null,
         h("p", { class: "intro__timer" }, "Début dans ", seconds),
       ),
@@ -358,6 +452,7 @@ export class GameStage {
       const text = left > 0 ? String(Math.min(3, left)) : "Go !";
       if (text === shown) return;
       shown = text;
+      countBeep(text === "Go !");
       number.textContent = text;
       number.classList.remove("pop");
       void number.offsetWidth;
@@ -380,7 +475,7 @@ export class GameStage {
     if (this.layout !== "pad" && game.miniGame) this.main.append(h("h1", { class: "gs__mgname", text: game.miniGame.name }));
     this.main.append(host);
     if (!amIn && this.layout === "pad") {
-      host.append(h("p", { class: "spectate", text: "Tu es éliminé. Suis la manche sur l'écran commun !" }));
+      host.append(h("p", { class: "spectate", text: "Tu ne joues pas cette manche : suis-la sur l'écran commun !" }));
     }
     const round = game.round;
     const ctx: Parameters<typeof factory>[1] = {
@@ -445,6 +540,10 @@ export class GameStage {
             : game.purpose === "ile1v3" || game.purpose === "ileduel"
             ? change?.points
               ? `${change.points > 0 ? "+" : "−"}${Math.abs(change.points)} cases`
+              : ""
+            : game.purpose === "kermesse" || game.purpose === "kermesseduel"
+            ? change?.points
+              ? `${change.points > 0 ? "+" : "−"}${Math.abs(change.points)} tickets`
               : ""
             : game.purpose === "ordre"
             ? (() => {
@@ -527,13 +626,14 @@ export class GameStage {
             )
           : null,
         h("ol", { class: "results__list" }, ...rows),
-        h("p", { class: "muted results__next", text: game.mode === "plateau" ? "Retour au plateau dans un instant…" : game.mode === "roue" ? "Retour à la roue dans un instant…" : game.mode === "loto" ? "Retour au bingo dans un instant…" : game.mode === "bateau" ? "Retour au bateau dans un instant…" : game.mode === "trios" ? "Au centre, chacun son tour…" : game.mode === "paires" ? "Retour aux paires dans un instant…" : game.mode === "amitie" ? "Question suivante dans un instant…" : game.mode === "ile" ? "Retour sur l’île dans un instant…" : "Prochaine manche dans un instant…" }),
+        h("p", { class: "muted results__next", text: game.mode === "plateau" ? "Retour au plateau dans un instant…" : game.mode === "roue" ? "Retour à la roue dans un instant…" : game.mode === "loto" ? "Retour au bingo dans un instant…" : game.mode === "bateau" ? "Retour au bateau dans un instant…" : game.mode === "trios" ? "Au centre, chacun son tour…" : game.mode === "paires" ? "Retour aux paires dans un instant…" : game.mode === "amitie" ? "Question suivante dans un instant…" : game.mode === "ile" ? "Retour sur l’île dans un instant…" : game.mode === "kermesse" ? "Retour à la kermesse dans un instant…" : "Prochaine manche dans un instant…" }),
       ),
     );
     // Confettis sur le ou les gagnants de la manche (une seule fois par résultat).
     const key = `${game.miniGame?.id}:${result.ranking.map((g) => g.join("+")).join(",")}:${game.round ?? ""}`;
     if (key !== this.celebrated) {
       this.celebrated = key;
+      if (this.meId === null || result.ranking[0]?.includes(this.meId)) winRound();
       const winners = [...this.main.querySelectorAll(".results__list .result")].slice(0, Math.max(1, result.ranking[0]?.length ?? 1));
       winners.forEach((el, i) => setTimeout(() => el.isConnected && celebrate(el, { count: 26 }), 350 + i * 150));
     }
@@ -556,11 +656,16 @@ export class GameStage {
       h(
         "section",
         { class: "podium" },
-        h("p", { class: "podium__mode", text: `${GAME_MODES[game.mode].label} terminée` }),
+        h("p", { class: "podium__mode", text: `${GAME_MODES[game.mode].label} · partie terminée` }),
         h("h1", { class: "podium__title", text: (() => {
             const teams = game.board?.teams;
             const team = teams && winners[0] ? teams[winners[0].id] : undefined;
             if (team !== undefined) return `L'${TEAMS[team]?.label ?? "équipe"} gagne !`;
+            if (game.mode === "solo" && game.solo) {
+              const best = Math.max(0, ...Object.values(game.solo.progress));
+              return best >= game.solo.stages ? "Parcours terminé !" : `${best} étape${best > 1 ? "s" : ""} sur ${game.solo.stages} : on retente ?`;
+            }
+            if (game.mode === "defis" && game.defis) return `${game.defis.score} points pour l'équipe !`;
             if (game.mode === "bateau") return game.bateau?.phase === "won" ? "Tout l'équipage est à bord !" : "Le bateau a chaviré…";
             if (game.mode === "amitie" && winners.length === 2) return `${winners[0]!.name} et ${winners[1]!.name} : ${game.standings.find((s) => s.playerId === winners[0]!.id)?.score ?? 0} % d'affinité !`;
             return winners.length > 1 ? "Égalité au sommet !" : winners.length ? `${winners[0]!.name} gagne !` : "Partie terminée";
@@ -575,24 +680,32 @@ export class GameStage {
               { class: "podium__winner", style: { "--player": PLAYER_COLORS[p.color]?.hex } },
               svg(CROWN),
               playerAvatar(p, { size: this.layout === "pad" ? 96 : 140 }),
-              h("div", { class: "podium__block" }, h("span", { text: p.name })),
+              h("div", { class: "podium__block" }, h("span", { text: p.name }), (() => {
+                const s = game.standings.find((x) => x.playerId === p.id);
+                return s ? this.scoreOf(room, game, s, p) : null;
+              })()),
             ),
           ),
         ),
-        this.layout !== "tv" && this.meId ? h("p", { class: "podium__me", text: iWon ? "Bravo, tu as gagné !" : "Bien joué, ce sera pour la prochaine !" }) : null,
+        this.layout !== "tv" && this.meId ? h("p", { class: "podium__me", text: game.mode === "solo" || game.mode === "defis" ? "Bien joué !" : iWon ? "Bravo, tu as gagné !" : "Bien joué, ce sera pour la prochaine !" }) : null,
         others.length
           ? h(
               "ol",
               { class: "podium__others" },
               ...others.flatMap((s) => {
                 const p = room.players.find((x) => x.id === s.playerId);
-                return p ? [h("li", {}, playerAvatar(p, { sleepy: true, size: 30 }), h("span", { text: p.name }))] : [];
+                return p ? [h("li", {}, playerAvatar(p, { sleepy: true, size: 30 }), h("span", { text: p.name }), this.scoreOf(room, game, s, p))] : [];
               }),
             )
           : null,
         me?.isChef
-          ? h("button", { class: "btn btn--go btn--big podium__back", attrs: { type: "button" }, text: "Retour au salon", on: { click: () => void this.backToLobby() } })
-          : h("p", { class: "muted", text: "Le chef va ramener tout le monde au salon." }),
+          ? h(
+              "div",
+              { class: "podium__actions" },
+              h("button", { class: "btn btn--go btn--big", attrs: { type: "button" }, text: "🔁 Revanche !", on: { click: () => void this.replay() } }),
+              h("button", { class: "btn btn--ghost btn--big", attrs: { type: "button" }, text: "Changer de mode", on: { click: () => void this.backToLobby() } }),
+            )
+          : h("p", { class: "muted", text: "Le chef choisit : revanche ou retour au salon." }),
       ),
     );
   }
@@ -602,6 +715,14 @@ export class GameStage {
   private async ready(): Promise<void> {
     try {
       await request("game:ready");
+    } catch (err) {
+      toast(err instanceof ServerError ? err.message : "Action impossible.", "error");
+    }
+  }
+
+  private async replay(): Promise<void> {
+    try {
+      await request("chef:replay");
     } catch (err) {
       toast(err instanceof ServerError ? err.message : "Action impossible.", "error");
     }

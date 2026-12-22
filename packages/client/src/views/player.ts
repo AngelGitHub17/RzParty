@@ -6,7 +6,11 @@ import { wordmark } from "../ui/brand.ts";
 import { playerAvatar } from "../ui/avatar.ts";
 import { openAvatarEditor } from "../ui/avatarEditor.ts";
 import { mountEntry } from "./entry.ts";
-import { renderChefPanel, renderColorPicker, renderRoster, settingsSummary, startBlocker } from "../ui/lobby.ts";
+import { renderBotPanel, renderChefPanel, renderColorPicker, renderLaunchBar, renderRoster, settingsSummary, startBlocker, type ChefActions } from "../ui/lobby.ts";
+import { modeCard } from "../ui/modePicker.ts";
+import { openInvite } from "../ui/invite.ts";
+import { comfortButton } from "../ui/comfort.ts";
+import { confirmSheet } from "../ui/confirm.ts";
 import { toast } from "../ui/toast.ts";
 import type { View } from "../main.ts";
 import { GameStage } from "../game/GameStage.ts";
@@ -64,6 +68,10 @@ export function playerView(variant: "manette" | "jouer"): View {
     // ───────────── Salon ─────────────
 
     const rosterHost = h("div");
+    const chefActions: ChefActions = {
+      update: (patch) => void act("chef:updateSettings", patch),
+      addBot: (personality) => void act("chef:addBot", { personality }),
+    };
 
     function renderLobby(): void {
       if (!seat || !snapshot) return;
@@ -88,7 +96,12 @@ export function playerView(variant: "manette" | "jouer"): View {
             "header",
             { class: "lobby__top" },
             wordmark("small"),
-            h("span", { class: "room-chip", attrs: { "aria-label": `Salon ${s.code}` } }, h("small", { text: "Salon" }), h("strong", { text: s.code })),
+            h(
+              "div",
+              { class: "lobby__tools" },
+              comfortButton(),
+              h("button", { class: "room-chip", attrs: { type: "button", "aria-label": `Salon ${s.code} : inviter des joueurs`, title: "Inviter des joueurs" }, on: { click: () => openInvite(s) } }, h("small", { text: "Salon" }), h("strong", { text: s.code })),
+            ),
           ),
           h(
             "section",
@@ -105,24 +118,32 @@ export function playerView(variant: "manette" | "jouer"): View {
                 : null,
             ),
           ),
-          h("section", { class: "panel" }, h("h2", { text: `Joueurs (${s.players.length}/8)` }), rosterHost),
+          h(
+            "section",
+            { class: "panel players" },
+            h("div", { class: "players__head" }, h("h2", { text: `Joueurs (${s.players.length}/8)` }), h("button", { class: "btn btn--sun btn--small", attrs: { type: "button" }, text: "Inviter", on: { click: () => openInvite(s) } })),
+            rosterHost,
+            me.isChef ? renderBotPanel(s, chefActions) : null,
+          ),
           me.isChef
-            ? renderChefPanel(s, {
-                update: (patch) => act("chef:updateSettings", patch),
-                addBot: (personality) => act("chef:addBot", { personality }),
-                start: () => act("chef:start"),
-              })
+            ? renderChefPanel(s, chefActions)
             : h(
-                "section",
-                { class: "panel waiting" },
-                h("h2", { text: "En attente du lancement" }),
-                h("p", { text: settingsSummary(s) }),
-                waiting ? h("p", { class: "muted", text: waiting }) : null,
+                "div",
+                { class: "chef" },
+                modeCard(s),
+                h(
+                  "section",
+                  { class: "panel waiting" },
+                  h("h2", { text: "En attente du lancement" }),
+                  h("p", { text: settingsSummary(s) }),
+                  waiting ? h("p", { class: "muted", text: waiting }) : null,
+                ),
               ),
           s.displayMode === "commun" && !s.screenConnected
             ? h("p", { class: "notice", text: "L'écran commun est déconnecté. Rouvre la page /ecran sur la télé ou le PC hôte." })
             : null,
-          h("button", { class: "btn btn--ghost btn--small lobby__leave", attrs: { type: "button" }, text: "Quitter le salon", on: { click: () => void leave() } }),
+          h("button", { class: "btn btn--ghost btn--small lobby__leave", attrs: { type: "button" }, text: "Quitter le salon", on: { click: () => void confirmSheet("Quitter ce salon ?", "Quitter").then((ok) => (ok ? leave() : undefined)) } }),
+          me.isChef ? renderLaunchBar(s, () => act("chef:start")) : null,
         ),
       );
     }

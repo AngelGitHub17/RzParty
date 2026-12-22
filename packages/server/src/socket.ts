@@ -3,7 +3,7 @@ import { Server, type Socket } from "socket.io";
 import { ERRORS, type Ack, type ClientToServerEvents, type ServerToClientEvents } from "@rzparty/shared";
 import { RoomError, RoomManager } from "./rooms/RoomManager.ts";
 import { randomInt } from "node:crypto";
-import { createRng } from "@rzparty/shared";
+import { REACTIONS, createRng } from "@rzparty/shared";
 import { availableModes, getMode } from "./modes/registry.ts";
 import type { Room } from "./rooms/Room.ts";
 import type { GameHost } from "./game/types.ts";
@@ -236,16 +236,31 @@ export function attachSockets(httpServer: HttpServer, opts: { dev: boolean; prof
     socket.on("chef:removeBot", (payload, ack) => handle(ack, () => manager.removeBot(socket.id, payload?.playerId)));
     socket.on("chef:kick", (payload, ack) => handle(ack, () => manager.kick(socket.id, payload?.playerId)));
     socket.on("chef:updateSettings", (payload, ack) => handle(ack, () => manager.updateSettings(socket.id, payload)));
-    socket.on("chef:start", (ack) =>
+    const start = () => {
+      const room = manager.startGame(socket.id, (r) => {
+        const mode = getMode(r.settings.mode);
+        if (!mode) throw new RoomError(ERRORS.modeUnavailable);
+        return mode.create(hostFor(r));
+      });
+      log(`Salon ${room.code} : partie lancée (${room.settings.mode})`);
+    };
+    socket.on("chef:start", (ack) => handle(ack, start));
+    socket.on("chef:replay", (ack) =>
       handle(ack, () => {
-        const room = manager.startGame(socket.id, (r) => {
-          const mode = getMode(r.settings.mode);
-          if (!mode) throw new RoomError(ERRORS.modeUnavailable);
-          return mode.create(hostFor(r));
-        });
-        log(`Salon ${room.code} : partie lancée (${room.settings.mode})`);
+        manager.checkCanReplay(socket.id);
+        manager.backToLobby(socket.id);
+        start();
       }),
     );
+    let lastReaction = 0;
+    socket.on("player:react", (payload) => {
+      const seat = manager.seatOf(socket.id);
+      const emoji = payload?.emoji;
+      // Une réaction toutes les 600 ms au plus, prise dans la liste.
+      if (!seat || !(REACTIONS as readonly string[]).includes(emoji) || Date.now() - lastReaction < 600) return;
+      lastReaction = Date.now();
+      io.to(channel(seat.code)).emit("room:reaction", { playerId: seat.playerId, emoji });
+    });
     socket.on("chef:backToLobby", (ack) => handle(ack, () => manager.backToLobby(socket.id)));
     socket.on("game:ready", (ack) => handle(ack, () => manager.gameReady(socket.id)));
     socket.on("game:action", (payload, ack) => handle(ack, () => manager.gameAction(socket.id, payload)));
