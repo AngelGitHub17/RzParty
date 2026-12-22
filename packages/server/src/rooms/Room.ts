@@ -9,6 +9,7 @@ import {
   type RoomPhase,
   type RoomSettings,
   type RoomSnapshot,
+  type SoireeState,
 } from "@rzparty/shared";
 import type { GameSession } from "../game/types.ts";
 
@@ -32,6 +33,9 @@ export class Room {
   screens = new Set<string>();
   /** Partie en cours (phase « partie » uniquement). */
   game: GameSession | null = null;
+  /** Soirée en cours, et réglages du chef à remettre à la fin. */
+  soiree: SoireeState | null = null;
+  settingsBeforeSoiree: RoomSettings | null = null;
 
   constructor(code: string, displayMode: DisplayMode) {
     this.code = code;
@@ -102,6 +106,7 @@ export class Room {
       screenConnected: this.screens.size > 0,
       availableModes,
       game: this.game?.snapshot() ?? null,
+      soiree: this.soiree ? structuredClone(this.soiree) : null,
       serverNow: Date.now(),
       players: this.players.map((p) => ({
         id: p.id,

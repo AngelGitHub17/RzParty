@@ -67,7 +67,11 @@ export class SurvivalGame extends BaseGame {
         const s = this.table.get(id);
         if (!s || s.eliminated) continue;
         s.lives = Math.max(0, s.lives - 1);
-        if (s.lives === 0) s.eliminated = true;
+        if (s.lives === 0) {
+          s.eliminated = true;
+          // Départage les éliminés : celui qui a tenu le plus longtemps est devant.
+          s.score = this.round;
+        }
         changes.push({ playerId: id, lives: -1, eliminated: s.eliminated || undefined });
       }
     } else {

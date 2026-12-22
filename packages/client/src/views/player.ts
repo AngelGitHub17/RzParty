@@ -71,6 +71,7 @@ export function playerView(variant: "manette" | "jouer"): View {
     const chefActions: ChefActions = {
       update: (patch) => void act("chef:updateSettings", patch),
       addBot: (personality) => void act("chef:addBot", { personality }),
+      soiree: (modes, quick) => void act("chef:soiree", { modes, quick }),
     };
 
     function renderLobby(): void {

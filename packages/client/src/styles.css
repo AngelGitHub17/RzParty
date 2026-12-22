@@ -6536,3 +6536,117 @@ button.bluff__option {
     height: 150px;
   }
 }
+
+/* Soirée RzParty */
+.soiree-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  background: #2b2160;
+  color: #fff;
+}
+.soiree-card h2,
+.soiree-card p {
+  margin: 0;
+}
+.soiree-list__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.soiree-list__head h3 {
+  margin: 0;
+}
+.soiree-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.soiree-list li {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 10px 6px 6px;
+  border-radius: var(--radius-s);
+  background: var(--cloud);
+}
+.soiree-list img {
+  display: block;
+  width: 84px;
+  height: 54px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+.soiree-list__text {
+  display: grid;
+  line-height: 1.25;
+}
+.soiree-list li:last-child {
+  background: #ffefc2;
+}
+.soiree {
+  display: grid;
+  gap: 14px;
+  width: min(680px, 100%);
+  text-align: left;
+}
+.soiree h2 {
+  margin: 0;
+  text-align: center;
+}
+.soiree .bv-order {
+  margin: 0;
+}
+.soiree__stage {
+  height: clamp(190px, 30vh, 320px);
+  background: radial-gradient(circle at 50% 30%, #5b3aa8, #1d1240);
+}
+.soiree__gain {
+  margin-right: 8px;
+  color: var(--go-deep);
+  font-weight: 700;
+}
+.soiree__steps {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.soiree__steps li {
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: var(--cloud);
+  font-size: 0.95rem;
+}
+.soiree__steps li.is-done {
+  background: #d9f5e4;
+  color: #14542f;
+}
+.soiree__steps li.is-next {
+  background: var(--sun);
+}
+.podium__main {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  width: 100%;
+  min-width: 0;
+}
+@media (min-width: 1100px) {
+  .podium.has-soiree {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+  }
+  .podium.has-soiree .podium__title {
+    font-size: clamp(2.2rem, 3.6vw, 3.4rem);
+  }
+}

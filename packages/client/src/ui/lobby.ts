@@ -33,6 +33,7 @@ import {
   modeNeeds,
   type BotPersonality,
   type Difficulty,
+  type GameModeId,
   type PublicPlayer,
   type RoomSnapshot,
   type SettingsPatch,
@@ -40,6 +41,7 @@ import {
 import { h, svg } from "./dom.ts";
 import { playerAvatar } from "./avatar.ts";
 import { modeCard } from "./modePicker.ts";
+import { soireeCard } from "./soireePanel.ts";
 import { boardConfigPanel } from "./boardConfigPanel.ts";
 import { activeMiniGames, miniGamePicker } from "./miniGamePicker.ts";
 
@@ -185,6 +187,7 @@ function segmented<T extends string | number>(
 export interface ChefActions {
   update(patch: SettingsPatch): void;
   addBot(personality: BotPersonality): void;
+  soiree(modes: GameModeId[], quick: boolean): void;
 }
 
 /** Ce qui empêche de lancer la partie, ou null si tout est prêt. */
@@ -272,6 +275,7 @@ export function renderChefPanel(snapshot: RoomSnapshot, actions: ChefActions): H
     "div",
     { class: "chef" },
     modeCard(snapshot, (mode) => actions.update({ mode })),
+    soireeCard(snapshot, (modes, quick) => actions.soiree(modes, quick)),
     h(
     "section",
     { class: "panel chef-panel", attrs: { "aria-label": "Réglages du chef" } },

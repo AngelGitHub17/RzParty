@@ -105,6 +105,7 @@ export function attachSockets(httpServer: HttpServer, opts: { dev: boolean; prof
         }
       },
       gameEnded: (info) => {
+        manager.scoreSoiree(room);
         for (const playerId of info.players) {
           const p = room.findPlayer(playerId);
           if (p?.profileId && !p.isBot) profiles.recordGame(p.profileId, info.winners.includes(playerId));
@@ -249,6 +250,18 @@ export function attachSockets(httpServer: HttpServer, opts: { dev: boolean; prof
       handle(ack, () => {
         manager.checkCanReplay(socket.id);
         manager.backToLobby(socket.id);
+        start();
+      }),
+    );
+    socket.on("chef:soiree", (payload, ack) =>
+      handle(ack, () => {
+        manager.startSoiree(socket.id, payload?.modes, payload?.quick !== false);
+        start();
+      }),
+    );
+    socket.on("chef:soireeNext", (ack) =>
+      handle(ack, () => {
+        manager.nextSoireeStep(socket.id);
         start();
       }),
     );

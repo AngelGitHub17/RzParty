@@ -83,6 +83,13 @@ identifiant et un mot de passe créés au premier accès) permet de renommer, re
 remettre les statistiques à zéro ou supprimer un profil. Mot de passe oublié : supprime
 `data/admin.json` et recrée le compte. Pense à sauvegarder le dossier `data/` si tu réinstalles RzParty.
 
+### Soirée RzParty
+
+Dans le salon, « Préparer une soirée » enchaîne 3 à 6 modes avec les mêmes joueurs. Chaque étape rapporte
+10, 7, 5, 4, 3, 2, 1 et 1 points selon la place (à égalité, tout le monde a les points de cette place), et la
+dernière compte double. Les modes où toute l'équipe gagne ou perd ensemble (Bateau d'équilibre, Défis),
+le Parcours solo et le Test d'amitié n'y sont pas. Règles et versions courtes : `packages/shared/src/soiree.ts`.
+
 ### Mode Plateau
 
 La course vers l'arrivée, sur un plateau 3D généré au hasard à chaque partie. Le chef choisit sa

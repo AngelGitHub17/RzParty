@@ -14,6 +14,8 @@ export function openSheet(title: string, body: (close: () => void) => (Node | nu
     opts.onClose?.();
   };
   const onKey = (e: KeyboardEvent) => {
+    // Une fenêtre ouverte par-dessus celle-ci passe avant.
+    if ([...document.querySelectorAll(".sheet")].at(-1) !== sheet) return;
     if (e.key === "Escape") return close();
     if (e.key !== "Tab") return;
     // Le clavier reste dans la fenêtre.

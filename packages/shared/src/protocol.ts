@@ -1,5 +1,5 @@
 import type { PlayerColorIndex } from "./constants.ts";
-import type { BoardPrivate, BotPersonality, PublicProfile, RoomSnapshot, UpdateStatus } from "./types.ts";
+import type { BoardPrivate, BotPersonality, GameModeId, PublicProfile, RoomSnapshot, UpdateStatus } from "./types.ts";
 import type { ItemId } from "./items.ts";
 import type { Avatar } from "./avatar.ts";
 import type { SettingsPatch } from "./settings.ts";
@@ -106,6 +106,10 @@ export interface ClientToServerEvents {
   "chef:backToLobby": (ack: AckFn) => void;
   /** Au podium : relance tout de suite la même partie, avec les mêmes joueurs et réglages. */
   "chef:replay": (ack: AckFn) => void;
+  /** Lance une soirée : ces modes à la suite, avec un classement général. */
+  "chef:soiree": (payload: { modes: GameModeId[]; quick: boolean }, ack: AckFn) => void;
+  /** Au podium d'une étape : passe au mode suivant de la soirée. */
+  "chef:soireeNext": (ack: AckFn) => void;
 
   /** Cherche un profil par son pseudo (la liste complète n'est jamais envoyée aux joueurs). */
   "profile:find": (payload: { name: string }, ack: AckFn<ProfileCard>) => void;

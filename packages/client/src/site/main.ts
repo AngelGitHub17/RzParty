@@ -58,7 +58,7 @@ const hero = h(
     h("h1", { text: "Le jeu de société à plusieurs, directement dans le navigateur." }),
     h("p", {
       class: "site-hero__sub",
-      text: "Un plateau plein de surprises, une kermesse où l'on achète ses stands, une île aux six défis, une quarantaine de mini-jeux, un jeu de dessin, un jeu de baratin, un tour du monde, un bingo, un bateau à équilibrer, des paires à retrouver et un quiz entre amis. La télé affiche la partie, les téléphones servent de manettes. Rien à installer pour les joueurs.",
+      text: "Des soirées de plusieurs modes avec un classement général, un plateau plein de surprises, une kermesse où l'on achète ses stands, une île aux six défis, une quarantaine de mini-jeux, un jeu de dessin, un jeu de baratin, un tour du monde, un bingo, un bateau à équilibrer, des paires à retrouver et un quiz entre amis. La télé affiche la partie, les téléphones servent de manettes. Rien à installer pour les joueurs.",
     }),
     h(
       "div",

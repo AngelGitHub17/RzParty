@@ -1,5 +1,5 @@
 import { DECOR_3D, MINI_GAME_VIEWS, celebrate, decor3D, type MiniGameView, type ViewLayout } from "@rzparty/minigames/client";
-import { GAME_MODES, PLAYER_COLORS, REACTIONS, TEAMS, normalizeAvatar, type GameSnapshot, type PublicPlayer, type RoomSnapshot, type Standing } from "@rzparty/shared";
+import { GAME_MODES, PLAYER_COLORS, REACTIONS, TEAMS, finalRanking, normalizeAvatar, type GameSnapshot, type PublicPlayer, type RoomSnapshot, type Standing } from "@rzparty/shared";
 import { request, socket, ServerError } from "../net/connection.ts";
 import { append, clear, everyFrame, h, svg } from "../ui/dom.ts";
 import { avatarSvg, playerAvatar } from "../ui/avatar.ts";
@@ -30,6 +30,7 @@ import { BatailleView } from "./BatailleView.ts";
 import { SoloView } from "./SoloView.ts";
 import { DefisView } from "./DefisView.ts";
 import { KermesseView } from "./KermesseView.ts";
+import { soireeBoard, soireeWinners } from "./soireeBoard.ts";
 import { DessinView } from "./DessinView.ts";
 import { BaratinView } from "./BaratinView.ts";
 
@@ -103,6 +104,7 @@ export class GameStage {
   private turnKey: string | null = null;
   private wasPodium = false;
   private announced = "";
+  private soiree: { el: HTMLElement; destroy(): void } | null = null;
   private readonly releaseScreen = keepAwake();
 
   constructor(
@@ -138,6 +140,7 @@ export class GameStage {
     this.unmountView();
     this.boardView?.destroy();
     this.modeView?.view.destroy();
+    this.soiree?.destroy();
     this.stopTicker?.();
     this.el.remove();
   }
@@ -160,7 +163,8 @@ export class GameStage {
     this.el.dataset.stage = game.stage;
 
     // On ne reconstruit la zone principale que si l'étape change (sinon on met à jour sur place).
-    const key = `${game.round}:${game.stage}`;
+    // Au podium, un nouveau chef doit voir ses boutons, et la fin de la soirée peut changer.
+    const key = `${game.round}:${game.stage}${game.stage === "podium" ? `:${room.players.find((p) => p.isChef)?.id}:${room.soiree?.done}` : ""}`;
     if (key !== this.stageKey) {
       this.stageKey = key;
       this.renderStage(room, game);
@@ -302,6 +306,8 @@ export class GameStage {
 
   private renderStage(room: RoomSnapshot, game: GameSnapshot): void {
     if (game.stage !== "play") this.unmountView();
+    this.soiree?.destroy();
+    this.soiree = null;
     if (game.stage !== "board") {
       this.boardView?.destroy();
       this.boardView = null;
@@ -646,24 +652,27 @@ export class GameStage {
   }
 
   private renderPodium(room: RoomSnapshot, game: GameSnapshot): void {
-    const winners = game.winners.flatMap((id) => room.players.filter((p) => p.id === id));
+    const soiree = room.soiree;
+    // À la fin d'une soirée, on fête ses gagnants plutôt que ceux de la dernière étape.
+    const champions = soiree?.done ? soireeWinners(room, soiree) : null;
+    const winners = (champions ?? game.winners).flatMap((id) => room.players.filter((p) => p.id === id));
     const me = this.meId ? room.players.find((p) => p.id === this.meId) : undefined;
-    const iWon = this.meId !== null && game.winners.includes(this.meId);
-    const rule = room.settings.survival.rule;
-    const others = [...game.standings]
-      .filter((s) => !game.winners.includes(s.playerId))
-      .sort((a, b) =>
-        game.mode === "plateau" && game.board
-          ? (game.board.remaining[a.playerId] ?? 0) - (game.board.remaining[b.playerId] ?? 0)
-          : rule === "vies" && game.mode === "survie" ? b.lives - a.lives : game.mode === "mots" || game.mode === "tictac" ? a.score - b.score : b.score - a.score,
-      );
+    const iWon = this.meId !== null && (champions ?? game.winners).includes(this.meId);
+    const others = finalRanking(game, room.settings.survival.rule)
+      .flat()
+      .filter((id) => !game.winners.includes(id))
+      .flatMap((id) => game.standings.filter((s) => s.playerId === id));
+    this.soiree?.destroy();
+    this.soiree = soiree?.scored ? soireeBoard(room, soiree, this.meId) : null;
 
     this.main.append(
       h(
         "section",
-        { class: "podium" },
-        h("p", { class: "podium__mode", text: `${GAME_MODES[game.mode].label} · partie terminée` }),
+        { class: `podium${this.soiree ? " has-soiree" : ""}` },
+        h("div", { class: "podium__main" },
+        h("p", { class: "podium__mode", text: `${GAME_MODES[game.mode].label} · ${soiree ? `étape ${soiree.step + 1} sur ${soiree.modes.length}` : "partie terminée"}` }),
         h("h1", { class: "podium__title", text: (() => {
+            if (champions) return `${new Intl.ListFormat("fr").format(winners.map((p) => p.name))} ${winners.length > 1 ? "remportent" : "remporte"} la soirée !`;
             const teams = game.board?.teams;
             const team = teams && winners[0] ? teams[winners[0].id] : undefined;
             if (team !== undefined) return `L'${TEAMS[team]?.label ?? "équipe"} gagne !`;
@@ -687,6 +696,7 @@ export class GameStage {
               svg(CROWN),
               playerAvatar(p, { size: this.layout === "pad" ? 96 : 140 }),
               h("div", { class: "podium__block" }, h("span", { text: p.name }), (() => {
+                if (champions) return h("strong", { text: `${soiree!.points[p.id] ?? 0} pts` });
                 const s = game.standings.find((x) => x.playerId === p.id);
                 return s ? this.scoreOf(room, game, s, p) : null;
               })()),
@@ -694,7 +704,7 @@ export class GameStage {
           ),
         ),
         this.layout !== "tv" && this.meId ? h("p", { class: "podium__me", text: game.mode === "solo" || game.mode === "defis" ? "Bien joué !" : iWon ? "Bravo, tu as gagné !" : "Bien joué, ce sera pour la prochaine !" }) : null,
-        others.length
+        others.length && !champions
           ? h(
               "ol",
               { class: "podium__others" },
@@ -704,7 +714,20 @@ export class GameStage {
               }),
             )
           : null,
-        me?.isChef
+        soiree && !soiree.done
+          ? me?.isChef
+            ? h(
+                "div",
+                { class: "podium__actions" },
+                h("button", { class: "btn btn--go btn--big", attrs: { type: "button" }, text: `Suite : ${GAME_MODES[soiree.modes[soiree.step + 1]!].label}`, on: { click: () => void this.nextStep() } }),
+                h("button", { class: "btn btn--ghost", attrs: { type: "button" }, text: "Arrêter la soirée", on: { click: () => void this.backToLobby() } }),
+              )
+            : h("p", { class: "muted", text: `Prochaine étape : ${GAME_MODES[soiree.modes[soiree.step + 1]!].label}. Le chef lance la suite.` })
+          : soiree
+          ? me?.isChef
+            ? h("div", { class: "podium__actions" }, h("button", { class: "btn btn--go btn--big", attrs: { type: "button" }, text: "Retour au salon", on: { click: () => void this.backToLobby() } }))
+            : h("p", { class: "muted", text: "Merci d'avoir joué ! Le chef peut ramener tout le monde au salon." })
+          : me?.isChef
           ? h(
               "div",
               { class: "podium__actions" },
@@ -712,6 +735,8 @@ export class GameStage {
               h("button", { class: "btn btn--ghost btn--big", attrs: { type: "button" }, text: "Changer de mode", on: { click: () => void this.backToLobby() } }),
             )
           : h("p", { class: "muted", text: "Le chef choisit : revanche ou retour au salon." }),
+        ),
+        this.soiree?.el ?? null,
       ),
     );
   }
@@ -729,6 +754,14 @@ export class GameStage {
   private async replay(): Promise<void> {
     try {
       await request("chef:replay");
+    } catch (err) {
+      toast(err instanceof ServerError ? err.message : "Action impossible.", "error");
+    }
+  }
+
+  private async nextStep(): Promise<void> {
+    try {
+      await request("chef:soireeNext");
     } catch (err) {
       toast(err instanceof ServerError ? err.message : "Action impossible.", "error");
     }

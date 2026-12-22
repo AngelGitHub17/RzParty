@@ -7,6 +7,7 @@ import type { AmitieState, BateauState, PairesState, TriosState } from "./family
 import type { IleState } from "./ile.ts";
 import type { DefisState, BatailleState, CacheState, CrisState, IntrusState, LibreState, SoloState, TictacState } from "./salonModes.ts";
 import type { KermesseState } from "./kermesse.ts";
+import type { SoireeState } from "./soiree.ts";
 import type { DessinState } from "./dessin.ts";
 import type { BaratinState } from "./baratin.ts";
 import type { PlayerColorIndex } from "./constants.ts";
@@ -269,6 +270,8 @@ export interface RoomSnapshot {
   availableModes: GameModeId[];
   /** Partie en cours, si le salon joue. */
   game: GameSnapshot | null;
+  /** Soirée en cours (plusieurs modes à la suite), sinon null. */
+  soiree: SoireeState | null;
   /** Heure du serveur à l'envoi, pour caler les comptes à rebours des navigateurs. */
   serverNow: number;
 }

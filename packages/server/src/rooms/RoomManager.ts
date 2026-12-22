@@ -1,9 +1,16 @@
 import {
   BOT_PERSONALITIES,
   ERRORS,
+  GAME_MODES,
   MIN_PLAYERS_TO_START,
   PLAYER_COLORS,
+  SOIREE_QUICK,
   applySettingsPatch,
+  cleanProgram,
+  finalRanking,
+  modeNeeds,
+  soireeChoices,
+  soireePoints,
   isBotPersonality,
   isValidRoomCode,
   normalizeRoomCode,
@@ -327,20 +334,88 @@ export class RoomManager {
     return room;
   }
 
+  // ───────────── Soirée ─────────────
+
+  /** Prépare une soirée : le programme et la première étape. La partie se lance ensuite normalement. */
+  startSoiree(socketId: string, rawModes: unknown, quick: boolean): void {
+    const { room } = this.requireChef(socketId);
+    if (room.phase !== "salon") throw new RoomError(ERRORS.roomStarted);
+    if (room.players.length < MIN_PLAYERS_TO_START) throw new RoomError(ERRORS.notEnoughPlayers);
+    const modes = cleanProgram(rawModes);
+    if (!modes) throw new RoomError(ERRORS.badRequest);
+    const choices = soireeChoices(this.getAvailableModes(), room.players);
+    const bad = modes.find((id) => !choices.includes(id));
+    if (bad) throw new RoomError(`${GAME_MODES[bad].label} : ${modeNeeds(bad, room.players) ?? ERRORS.modeUnavailable}`);
+    room.settingsBeforeSoiree = structuredClone(room.settings);
+    room.soiree = { modes, step: 0, quick, points: Object.fromEntries(room.players.map((p) => [p.id, 0])), gains: {}, scored: false, done: false };
+    this.applySoireeStep(room);
+  }
+
+  private applySoireeStep(room: Room): void {
+    const s = room.soiree!;
+    const mode = s.modes[s.step]!;
+    // Pas d'équipes en soirée : chacun joue pour son propre classement.
+    room.settings = applySettingsPatch(room.settingsBeforeSoiree!, { ...(s.quick ? SOIREE_QUICK[mode] : {}), mode, teams: 0 });
+  }
+
+  /** Une partie vient de finir : si c'est une étape de soirée, on distribue les points. */
+  scoreSoiree(room: Room): void {
+    const s = room.soiree;
+    const game = room.game?.snapshot();
+    if (!s || !game || s.scored) return;
+    const here = finalRanking(game, room.settings.survival.rule)
+      .map((g) => g.filter((id) => room.findPlayer(id)))
+      .filter((g) => g.length);
+    const last = s.step === s.modes.length - 1;
+    s.gains = soireePoints(here, last);
+    for (const [id, n] of Object.entries(s.gains)) s.points[id] = (s.points[id] ?? 0) + n;
+    s.scored = true;
+    s.done = last;
+  }
+
+  /** Passe à l'étape suivante. Une étape devenue impossible (joueurs partis) est retirée du programme. */
+  nextSoireeStep(socketId: string): void {
+    this.checkCanReplay(socketId, true);
+    const { room } = this.requireChef(socketId);
+    const s = room.soiree;
+    if (!s || !s.scored || s.done) throw new RoomError(ERRORS.noGame);
+    const choices = soireeChoices(this.getAvailableModes(), room.players);
+    const left = s.modes.slice(s.step + 1).filter((id) => choices.includes(id));
+    s.modes = [...s.modes.slice(0, s.step + 1), ...left];
+    if (!left.length) {
+      s.done = true;
+      this.events.changed(room.code);
+      throw new RoomError("Les modes restants ne sont plus jouables : la soirée s'arrête là.");
+    }
+    s.step++;
+    s.scored = false;
+    s.gains = {};
+    this.leaveGame(room);
+    this.applySoireeStep(room);
+  }
+
   /** Le chef arrête la partie (ou sort du podium) : retour au salon avec les mêmes joueurs. */
   backToLobby(socketId: string): void {
     const { room } = this.requireChef(socketId);
+    this.leaveGame(room);
+    if (room.settingsBeforeSoiree) room.settings = room.settingsBeforeSoiree;
+    room.settingsBeforeSoiree = null;
+    room.soiree = null;
+    this.events.changed(room.code);
+  }
+
+  private leaveGame(room: Room): void {
     if (room.phase !== "partie") throw new RoomError(ERRORS.noGame);
     room.game?.dispose();
     room.game = null;
     room.phase = "salon";
     for (const p of room.humans) if (!p.connected) this.holdSeat(room, p);
-    this.events.changed(room.code);
   }
 
   /** La revanche se lance seulement depuis le podium (jamais au milieu d'une partie). */
-  checkCanReplay(socketId: string): void {
+  checkCanReplay(socketId: string, soiree = false): void {
     const { room } = this.requireChef(socketId);
+    if (room.soiree && !soiree) throw new RoomError(ERRORS.badRequest);
     if (room.phase !== "partie" || room.game?.snapshot().stage !== "podium") throw new RoomError(ERRORS.noGame);
     if (room.players.length < MIN_PLAYERS_TO_START) throw new RoomError(ERRORS.notEnoughPlayers);
   }

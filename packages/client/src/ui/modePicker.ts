@@ -34,11 +34,12 @@ export function openModeHelp(id: GameModeId, comfort?: () => void, extra: (Node 
 }
 
 /** Galerie de tous les modes, par famille. */
-function openGallery(snapshot: RoomSnapshot, pick: (id: GameModeId) => void): void {
+export function openGallery(snapshot: RoomSnapshot, pick: (id: GameModeId) => void, opts: { only?: GameModeId[]; current?: GameModeId } = {}): void {
+  const current = opts.current ?? snapshot.settings.mode;
   let family: ModeFamily | "tous" = "tous";
   const list = h("div", { class: "gallery" });
   const filters = h("div", { class: "gallery__filters", attrs: { role: "group", "aria-label": "Familles de modes" } });
-  const available = MODE_ORDER.filter((id) => snapshot.availableModes.includes(id));
+  const available = MODE_ORDER.filter((id) => snapshot.availableModes.includes(id) && (!opts.only || opts.only.includes(id)));
   openSheet(
     "Choisis un mode",
     (close) => {
@@ -52,7 +53,7 @@ function openGallery(snapshot: RoomSnapshot, pick: (id: GameModeId) => void): vo
         clear(list);
         for (const id of available.filter((m) => family === "tous" || MODE_GUIDE[m].family === family)) {
           const need = modeNeeds(id, snapshot.players);
-          const on = snapshot.settings.mode === id;
+          const on = current === id;
           list.append(
             h(
               "button",
@@ -73,7 +74,7 @@ function openGallery(snapshot: RoomSnapshot, pick: (id: GameModeId) => void): vo
         text: "🎲 Choisis pour nous",
         on: {
           click: () => {
-            const ok = available.filter((id) => id !== snapshot.settings.mode && !modeNeeds(id, snapshot.players) && (family === "tous" || MODE_GUIDE[id].family === family));
+            const ok = available.filter((id) => id !== current && !modeNeeds(id, snapshot.players) && (family === "tous" || MODE_GUIDE[id].family === family));
             if (ok.length) choose(ok[Math.floor(Math.random() * ok.length)]!);
           },
         },

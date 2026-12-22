@@ -3,6 +3,15 @@
 Chaque version commence par « ## numéro — date ». La page de présentation et les serveurs
 locaux lisent ce fichier : pense à augmenter la version dans package.json à chaque publication.
 
+## 0.24.0 — 23 décembre 2026
+- Nouveau : la « Soirée RzParty », de 3 à 6 modes à la suite avec un classement général.
+  - Programme varié composé tout seul, à mélanger ou à changer étape par étape.
+  - « Parties courtes » joue chaque mode dans sa version la plus courte ; « Mes réglages » garde ceux du salon.
+  - 10, 7, 5, 4… points selon la place à chaque étape, doublés à la finale, et un podium de la soirée en 3D.
+  - Les réglages du salon reviennent comme avant à la fin.
+- En Survie avec des vies, les éliminés sont classés selon leur durée de survie au podium.
+- Si le chef part pendant le podium, le nouveau chef a tout de suite les boutons pour continuer.
+
 ## 0.23.0 — 23 décembre 2026
 - Nouveau mode « Gribouillis » : à tour de rôle, dessine un mot secret pendant que les autres le devinent.
   - 11 couleurs, 3 épaisseurs, gomme, annuler, tout effacer ; au doigt, au stylet ou à la souris.
