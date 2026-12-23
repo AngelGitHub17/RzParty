@@ -129,13 +129,15 @@ jobs:
           name: pkg
           path: RzParty-*.pkg
 
+  # Windows et Linux sortent sans attendre le Mac : GitHub manque parfois de machines Mac pendant des heures.
   publication:
-    needs: [version, windows, linux, mac]
+    needs: [version, windows, linux]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
         with:
           path: installeurs
+          pattern: "{msi,deb}"
           merge-multiple: true
       - name: Release GitHub
         env:
@@ -148,3 +150,16 @@ jobs:
           else
             gh release create "v$v" installeurs/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "RzParty $v" --notes "Installeurs de RzParty $v (Node.js inclus, mise à jour automatique). Journal : https://rzparty.fr/#mises-a-jour"
           fi
+
+  publication-mac:
+    needs: [version, publication, mac]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: pkg
+          path: installeurs
+      - name: Ajout du .pkg à la release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "v${{ needs.version.outputs.version }}" installeurs/* --clobber --repo "$GITHUB_REPOSITORY"
