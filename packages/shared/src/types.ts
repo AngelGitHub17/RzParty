@@ -327,6 +327,14 @@ export interface ProfileStats {
   perGame: Record<string, { played: number; won: number }>;
   /** Meilleurs résultats, clés « miniJeu.record » (ex. « reflexes.reaction »). */
   records: Record<string, number>;
+  /** Parties finies par mode. */
+  modes: Record<string, number>;
+  /** Victoires d'affilée : en cours, et la meilleure série. */
+  streak: number;
+  bestStreak: number;
+  /** Soirées RzParty jouées jusqu'au bout, et gagnées. */
+  parties: number;
+  partiesWon: number;
 }
 
 /** Profil tel que les navigateurs le voient (jamais le PIN ni les jetons). */
@@ -341,7 +349,7 @@ export interface PublicProfile {
 }
 
 export function emptyStats(): ProfileStats {
-  return { gamesPlayed: 0, gamesWon: 0, roundsPlayed: 0, roundsWon: 0, perGame: {}, records: {} };
+  return { gamesPlayed: 0, gamesWon: 0, roundsPlayed: 0, roundsWon: 0, perGame: {}, records: {}, modes: {}, streak: 0, bestStreak: 0, parties: 0, partiesWon: 0 };
 }
 
 /** Une version publiée de RzParty (page de présentation : téléchargements). */

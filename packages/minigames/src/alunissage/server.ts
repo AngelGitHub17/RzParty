@@ -121,7 +121,8 @@ export default defineMiniGame<AlunissageState, null, AlunissageInput>({
         planned = state.round;
         const round = state.round;
         // Pilote automatique : freine quand la chute dépasse une vitesse cible qui baisse près du sol.
-        const care = 0.14 + (1 - skill.accuracy) * 0.25 + gaussian(ctx.random, 0, 0.02 + skill.chaos * 0.06);
+        // Un pilote trop prudent finit sans carburant : la marge ne descend jamais sous 0,15 (même réglage que sur 3DS).
+        const care = Math.max(0.15, 0.21 + (1 - skill.accuracy) * 0.12 + gaussian(ctx.random, 0, 0.01 + (1 - skill.accuracy) * 0.1 + skill.chaos * 0.03));
         const floor = 0.6 + (1 - skill.accuracy) * 4 + ctx.random() * skill.chaos * 3;
         const toggles: number[] = [];
         let on = false;

@@ -149,6 +149,25 @@ function hat(kind: Avatar["hat"], g: Geometry, accent: string): string {
           return `<path d="M${bx - w * 0.16} ${top + w * 0.3}Q${bx + k * w * 0.05} ${top - w * 0.15} ${bx + k * w * 0.32} ${top - w * 0.42}Q${bx + k * w * 0.18} ${top} ${bx + w * 0.16} ${top + w * 0.32}z" fill="${accent}" ${stroke}/>`;
         })
         .join("");
+    case "helice":
+      return `${hat("casquette", g, accent)}<path d="M${x} ${top - w * 0.16}v-${w * 0.28}" stroke="${dark}" stroke-width="3" stroke-linecap="round"/><ellipse cx="${x - w * 0.36}" cy="${top - w * 0.48}" rx="${w * 0.36}" ry="${w * 0.12}" fill="#FFC83D" stroke="${dark}" stroke-width="2"/><ellipse cx="${x + w * 0.36}" cy="${top - w * 0.48}" rx="${w * 0.36}" ry="${w * 0.12}" fill="#F0483E" stroke="${dark}" stroke-width="2"/><circle cx="${x}" cy="${top - w * 0.48}" r="${w * 0.09}" fill="${dark}"/>`;
+    case "toque":
+      return `<g fill="#fff" stroke="#9AA9BC" stroke-width="2.5" stroke-linejoin="round"><path d="M${x - w * 0.55} ${top + w * 0.05}c-${w * 0.55} -${w * 0.1} -${w * 0.4} -${w * 0.75} ${w * 0.05} -${w * 0.6}c${w * 0.1} -${w * 0.5} ${w * 0.9} -${w * 0.5} ${w} 0c${w * 0.45} -${w * 0.15} ${w * 0.6} ${w * 0.5} ${w * 0.05} ${w * 0.6}z"/></g><rect x="${x - w * 0.6}" y="${top - w * 0.02}" width="${w * 1.2}" height="${w * 0.34}" rx="${w * 0.08}" fill="${accent}" ${stroke}/>`;
+    case "sorcier":
+      return `<path d="M${x - w * 0.62} ${top + w * 0.25}L${x - w * 0.02} ${top - w * 0.75}L${x + w * 0.42} ${top - w * 1.02}L${x + w * 0.24} ${top - w * 0.62}L${x + w * 0.62} ${top + w * 0.25}z" fill="${accent}" ${stroke}/><path d="M${x - w * 0.6} ${top + w * 0.22}h${w * 1.2}l-${w * 0.1} -${w * 0.24}h-${w}z" fill="#FFC83D"/><ellipse cx="${x}" cy="${top + w * 0.32}" rx="${w * 1.12}" ry="${w * 0.19}" fill="${accent}" ${stroke}/>`;
+    case "fleurs":
+      return [-0.8, -0.42, 0, 0.42, 0.8]
+        .map((k, i) => {
+          const fx = x + k * w, fy = top + w * (0.08 + k * k * 0.5);
+          const c = ["#F45FAE", accent, "#FFFFFF", accent, "#F45FAE"][i];
+          const petals = [0, 1, 2, 3, 4].map((p) => `<circle cx="${fx + Math.cos((p / 5) * 6.283) * w * 0.13}" cy="${fy + Math.sin((p / 5) * 6.283) * w * 0.13}" r="${w * 0.12}"/>`).join("");
+          return `<g fill="${c}" stroke="${dark}" stroke-width="1.2">${petals}</g><circle cx="${fx}" cy="${fy}" r="${w * 0.09}" fill="#FFC83D"/>`;
+        })
+        .join("");
+    case "champignon":
+      return `<path d="M${x - w * 1.18} ${top + w * 0.38}c0 -${w * 1.5} ${w * 2.36} -${w * 1.5} ${w * 2.36} 0q-${w * 1.18} ${w * 0.3} -${w * 2.36} 0z" fill="${accent}" ${stroke}/><g fill="#fff"><circle cx="${x - w * 0.55}" cy="${top + w * 0.02}" r="${w * 0.19}"/><circle cx="${x + w * 0.12}" cy="${top - w * 0.36}" r="${w * 0.22}"/><circle cx="${x + w * 0.74}" cy="${top + w * 0.12}" r="${w * 0.15}"/></g>`;
+    case "aureole":
+      return `<ellipse cx="${x}" cy="${top - w * 0.42}" rx="${w * 0.72}" ry="${w * 0.2}" fill="none" stroke="#C98F00" stroke-width="${w * 0.24}"/><ellipse cx="${x}" cy="${top - w * 0.42}" rx="${w * 0.72}" ry="${w * 0.2}" fill="none" stroke="#FFD95A" stroke-width="${w * 0.14}"/>`;
     case "feuille":
       return `<path d="M${x} ${top + 2}c0-${w * 0.3} 0-${w * 0.45} ${w * 0.05}-${w * 0.55}" stroke="#4F8A2B" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M${x + w * 0.05} ${top - w * 0.5}c${w * 0.25}-${w * 0.35} ${w * 0.7}-${w * 0.35} ${w * 0.85}-${w * 0.2}c-${w * 0.2} ${w * 0.35}-${w * 0.6} ${w * 0.4}-${w * 0.85} ${w * 0.2}z" fill="${accent}" ${stroke}/>`;
     default:
@@ -168,6 +187,15 @@ function extra(kind: Avatar["extra"], g: Geometry, accent: string, body: string)
       return `<path d="M${g.hx} ${g.hy + g.hr * 0.3}c-${4 * s} -${5 * s} -${12 * s} -${4 * s} -${13 * s} ${2 * s}c${5 * s} -${1 * s} ${9 * s} ${2 * s} ${13 * s} 0c${4 * s} ${2 * s} ${8 * s} -${1 * s} ${13 * s} 0c-${1 * s} -${6 * s} -${9 * s} -${7 * s} -${13 * s} -${2 * s}z" fill="${shade(body, 0.55)}"/>`;
     case "cape":
       return `<path d="M${g.hx - g.bw * 0.7} ${g.neck - 2}Q${g.hx - g.bw * 1.5} ${g.by + 8} ${g.hx - g.bw * 1.45} ${108}H${g.hx + g.bw * 1.45}Q${g.hx + g.bw * 1.5} ${g.by + 8} ${g.hx + g.bw * 0.7} ${g.neck - 2}z" fill="${accent}" stroke="${dark}" stroke-width="2.5" stroke-linejoin="round"/>`;
+    case "medaille":
+      return `<path d="M${g.hx - 12} ${g.neck - 3}L${g.hx} ${g.neck + 13}L${g.hx + 12} ${g.neck - 3}" fill="none" stroke="${accent}" stroke-width="5" stroke-linejoin="round"/><circle cx="${g.hx}" cy="${g.neck + 18}" r="8.500" fill="#FFC83D" stroke="#B97F00" stroke-width="2.2"/><path d="${starPath(g.hx, g.neck + 18, 5, 2.2)}" fill="#fff"/>`;
+    case "ailes":
+      return [-1, 1]
+        .map((k) => {
+          const ax = g.hx + k * g.bw * 0.7, ay = g.by - g.bw * 0.2;
+          return `<path d="M${ax} ${ay}C${ax + k * 8} ${ay - 26} ${ax + k * 26} ${ay - 24} ${ax + k * 27} ${ay - 13}C${ax + k * 29} ${ay - 4} ${ax + k * 23} ${ay - 1} ${ax + k * 23} ${ay + 2}C${ax + k * 24} ${ay + 8} ${ax + k * 17} ${ay + 9} ${ax + k * 16} ${ay + 11}C${ax + k * 14} ${ay + 17} ${ax + k * 4} ${ay + 15} ${ax} ${ay + 10}z" fill="#fff" stroke="#9AA9BC" stroke-width="2.4" stroke-linejoin="round"/>`;
+        })
+        .join("");
     case "papillon":
       return `<g transform="translate(${g.hx} ${g.neck + 2})"><path d="M0 0l-11-7v14zM0 0l11-7v14z" fill="${accent}" stroke="${dark}" stroke-width="2.2" stroke-linejoin="round"/><circle r="3" fill="${dark}"/></g>`;
     default:
@@ -214,13 +242,13 @@ export function avatarSvg(raw: Avatar | undefined, opts: AvatarOptions = {}): SV
     <svg class="pawn" viewBox="0 -14 100 128" width="${size}" height="${Math.round(size * 1.28)}" aria-hidden="true">
       <ellipse cx="50" cy="108" rx="30" ry="6" fill="${INK}" opacity=".16"/>
       ${antenna}
-      ${a.extra === "cape" ? extra("cape", g, accent, body) : ""}
+      ${a.extra === "cape" || a.extra === "ailes" ? extra(a.extra, g, accent, body) : ""}
       <g fill="${body}" stroke="${dark}" stroke-width="3" stroke-linejoin="round">${g.body}</g>
       ${pattern(a.pattern, g, body, accent)}
       <g fill="none" stroke="${dark}" stroke-width="3" stroke-linejoin="round">${a.pattern && a.pattern !== "aucun" ? g.body : ""}</g>
       <g fill="${body}" stroke="${dark}" stroke-width="3" stroke-linejoin="round">${g.head}</g>
       <ellipse cx="${g.hx - g.hr * 0.38}" cy="${g.hy - g.hr * 0.55}" rx="${g.hr * 0.32}" ry="${g.hr * 0.18}" fill="#fff" opacity=".35" transform="rotate(-20 ${g.hx - g.hr * 0.38} ${g.hy - g.hr * 0.55})"/>
-      ${extra(a.extra === "echarpe" || a.extra === "papillon" ? a.extra : "aucun", g, accent, body)}
+      ${extra(a.extra === "echarpe" || a.extra === "papillon" || a.extra === "medaille" ? a.extra : "aucun", g, accent, body)}
       ${eyes(opts.sleepy ? "endormis" : a.eyes, g)}
       <ellipse cx="${g.hx - g.hr * 0.6}" cy="${g.hy + g.hr * 0.3}" rx="${g.hr * 0.18}" ry="${g.hr * 0.11}" fill="#FF8FA3" opacity=".55"/>
       <ellipse cx="${g.hx + g.hr * 0.6}" cy="${g.hy + g.hr * 0.3}" rx="${g.hr * 0.18}" ry="${g.hr * 0.11}" fill="#FF8FA3" opacity=".55"/>

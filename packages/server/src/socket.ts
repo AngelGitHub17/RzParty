@@ -106,9 +106,16 @@ export function attachSockets(httpServer: HttpServer, opts: { dev: boolean; prof
       },
       gameEnded: (info) => {
         manager.scoreSoiree(room);
+        const points = room.players.map((x) => room.soiree?.points[x.id] ?? 0);
+        const partyWinners = room.players.filter((x) => (room.soiree?.points[x.id] ?? 0) === Math.max(...points)).map((x) => x.id);
         for (const playerId of info.players) {
           const p = room.findPlayer(playerId);
-          if (p?.profileId && !p.isBot) profiles.recordGame(p.profileId, info.winners.includes(playerId));
+          if (!p?.profileId || p.isBot) continue;
+          const ids = profiles.recordGame(p.profileId, info.winners.includes(playerId), {
+            mode: room.settings.mode,
+            party: room.soiree?.done ? (partyWinners.includes(playerId) ? "gagne" : "fini") : null,
+          });
+          if (ids.length) io.to(channel(room.code)).emit("room:succes", { playerId, ids });
         }
       },
     };
@@ -121,7 +128,8 @@ export function attachSockets(httpServer: HttpServer, opts: { dev: boolean; prof
       profiles.touch(profile.id);
       return { name: profile.name, avatar: profile.avatar, profileId: profile.id } satisfies Identity;
     }
-    return payload?.name;
+    // Un invité n'est qu'un pseudo : un objet reçu ici pourrait se faire passer pour le profil de quelqu'un.
+    return typeof payload?.name === "string" ? payload.name : undefined;
   };
 
   /**

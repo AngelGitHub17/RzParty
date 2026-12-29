@@ -83,6 +83,11 @@ identifiant et un mot de passe créés au premier accès) permet de renommer, re
 remettre les statistiques à zéro ou supprimer un profil. Mot de passe oublié : supprime
 `data/admin.json` et recrée le compte. Pense à sauvegarder le dossier `data/` si tu réinstalles RzParty.
 
+### Succès
+
+16 succès par profil, dont 8 débloquent un chapeau ou un accessoire. La liste est dans `packages/shared/src/succes.ts` ;
+RzParty 3DS a la même, dans le même ordre : toujours ajouter à la fin.
+
 ### Soirée RzParty
 
 Dans le salon, « Préparer une soirée » enchaîne 3 à 6 modes avec les mêmes joueurs. Chaque étape rapporte

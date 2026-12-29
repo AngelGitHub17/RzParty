@@ -22,3 +22,4 @@ export * from "./dessin.ts";
 export * from "./baratin.ts";
 export * from "./modeGuide.ts";
 export * from "./soiree.ts";
+export * from "./succes.ts";

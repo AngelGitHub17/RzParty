@@ -160,6 +160,8 @@ export interface ServerToClientEvents {
   "room:notice": (payload: { message: string }) => void;
   /** Un joueur envoie une réaction. */
   "room:reaction": (payload: { playerId: string; emoji: string }) => void;
+  /** Un joueur vient de réussir ces succès (identifiants de SUCCES). */
+  "room:succes": (payload: { playerId: string; ids: string[] }) => void;
   /** État visible du mini-jeu en cours (spécifique à chaque mini-jeu). */
   "mg:state": (payload: { round: number; state: unknown }) => void;
   /** Information privée du mini-jeu, pour ce joueur seulement. */

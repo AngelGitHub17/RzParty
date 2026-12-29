@@ -6,6 +6,8 @@ import {
   AVATAR_MOUTHS,
   AVATAR_PATTERNS,
   AVATAR_SHAPES,
+  isUnlocked,
+  succesFor,
   avatarHex,
   hexHsl,
   hslHex,
@@ -21,6 +23,8 @@ import {
 import { MINI_GAME_DEFINITIONS } from "@rzparty/minigames/catalog";
 import { append, clear, h } from "./dom.ts";
 import { avatarSvg } from "./avatar.ts";
+import { succesBlock } from "./succes.ts";
+import { toast } from "./toast.ts";
 import type { AvatarPreview } from "../three/preview.ts";
 
 export interface EditorValues {
@@ -278,6 +282,7 @@ export function openAvatarEditor(opts: EditorOptions): () => void {
           pinInput,
           opts.mode === "edit" && opts.hasPin ? h("label", { class: "check" }, removePin, " Retirer le code PIN") : null,
         ),
+        opts.stats ? succesBlock(opts.stats, opts.avatar) : null,
         opts.stats ? statsBlock(opts.stats) : null,
       ),
     ),
@@ -321,6 +326,19 @@ export function openAvatarEditor(opts: EditorOptions): () => void {
             { class: "thumbs", attrs: { role: "radiogroup", "aria-label": label } },
             ...Object.entries(table).map(([value, text]) => {
               const on = (avatar[key] ?? "aucun") === value;
+              const locked = !isUnlocked(key, value, opts.stats);
+              const how = locked ? succesFor(key, value) : null;
+              if (how)
+                return h(
+                  "button",
+                  {
+                    class: "thumb thumb--locked",
+                    attrs: { type: "button", role: "radio", "aria-checked": "false", title: `À débloquer : ${how.goal}` },
+                    on: { click: () => toast(`🔒 ${text} : ${how.goal.toLowerCase()} pour l'avoir (succès « ${how.name} »).`) },
+                  },
+                  avatarSvg({ ...avatar, [key]: value } as Avatar, { size: 52 }),
+                  h("span", { text: `🔒 ${text}` }),
+                );
               return h(
                 "button",
                 {

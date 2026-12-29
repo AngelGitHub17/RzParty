@@ -3,6 +3,16 @@
 Chaque version commence par « ## numéro — date ». La page de présentation et les serveurs
 locaux lisent ce fichier : pense à augmenter la version dans package.json à chaque publication.
 
+## 0.25.0 — 29 décembre 2026
+- Nouveau : 16 succès à réussir avec ton profil, avec une barre d'avancement pour chacun (« Modifier mon profil »).
+- 8 pièces de personnage à débloquer grâce aux succès :
+  - chapeaux : casquette à hélice, toque de chef, chapeau de sorcier, couronne de fleurs, champignon et auréole ;
+  - accessoires : médaille et ailes.
+- Une annonce s'affiche à la fin de la partie quand tu réussis un succès. Dans l'éditeur, touche une pièce verrouillée pour savoir comment l'obtenir.
+- Les mêmes succès arrivent dans RzParty 3DS 0.6.0.
+- Alunissage et Course d'escargots : les bots « difficile » jouent enfin mieux que les bots « facile ».
+- Sécurité : un message trafiqué ne permet plus de jouer avec le profil de quelqu'un d'autre.
+
 ## 0.24.0 — 23 décembre 2026
 - Nouveau : la « Soirée RzParty », de 3 à 6 modes à la suite avec un classement général.
   - Programme varié composé tout seul, à mélanger ou à changer étape par étape.

@@ -93,8 +93,15 @@ export default defineMiniGame<EscargotsState, null, EscargotsInput>({
         running = true;
         // Un bon bot tapote juste sous la limite ; un bot brouillon la dépasse parfois.
         const rate = Math.min(9.5, 5 + skill.speed * 1.6 + skill.chaos * 1.5);
+        const recent: number[] = [];
         const step = () => {
-          ctx.send({ taps: 1 });
+          const now = ctx.now();
+          while (recent.length && now - recent[0]! >= 1000) recent.shift();
+          // Un bon joueur se retient avant d'être essoufflé.
+          if (recent.length < 7 || ctx.random() > 0.55 + skill.accuracy * 0.45) {
+            ctx.send({ taps: 1 });
+            recent.push(now);
+          }
           const wait = Math.max(70, gaussian(ctx.random, 1000 / rate, 25 + skill.chaos * 60));
           ctx.schedule(wait, step);
         };

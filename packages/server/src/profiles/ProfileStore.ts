@@ -3,10 +3,13 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "
 import { join } from "node:path";
 import {
   ERRORS,
+  SUCCES,
+  allowedAvatar,
   emptyStats,
   normalizeAvatar,
   nameProblem,
   sanitizeName,
+  succesDone,
   type Avatar,
   type ProfileAccess,
   type ProfileStats,
@@ -24,6 +27,8 @@ interface StoredProfile {
   /** Empreintes (SHA-256) des jetons des appareils autorisés, les plus récents en dernier. */
   tokens: string[];
   stats: ProfileStats;
+  /** Succès déjà annoncés au joueur. */
+  succes?: string[];
   createdAt: number;
   lastSeenAt: number;
   /** Vrai si la sauvegarde a été modifiée à la main : le joueur sera prévenu à sa prochaine connexion. */
@@ -126,7 +131,7 @@ export class ProfileStore {
     const profile: StoredProfile = {
       id: randomBytes(6).toString("base64url"),
       name,
-      avatar: normalizeAvatar(rawAvatar),
+      avatar: allowedAvatar(normalizeAvatar(rawAvatar)),
       pin,
       tokens: [],
       stats: emptyStats(),
@@ -168,7 +173,7 @@ export class ProfileStore {
   update(token: unknown, patch: { name?: unknown; avatar?: unknown; pin?: unknown }): PublicProfile {
     const profile = this.requireToken(token);
     if (patch.name !== undefined) profile.name = this.requireFreeName(patch.name, profile.id);
-    if (patch.avatar !== undefined) profile.avatar = normalizeAvatar(patch.avatar);
+    if (patch.avatar !== undefined) profile.avatar = allowedAvatar(normalizeAvatar(patch.avatar), profile.stats);
     if (patch.pin === null || patch.pin === "") profile.pin = null;
     else if (patch.pin !== undefined) profile.pin = this.hashPin(patch.pin);
     this.put(profile);
@@ -205,12 +210,26 @@ export class ProfileStore {
     this.put(profile, { quiet: true });
   }
 
-  recordGame(profileId: string, won: boolean): void {
+  /**
+   * Une partie vient de finir. Renvoie les succès réussis depuis la partie d'avant (ceux des manches compris).
+   * `party` : « fini » ou « gagne » si c'était aussi la fin d'une soirée.
+   */
+  recordGame(profileId: string, won: boolean, info: { mode?: string; party?: "fini" | "gagne" | null } = {}): string[] {
     const profile = this.profiles.get(profileId);
-    if (!profile) return;
-    profile.stats.gamesPlayed++;
-    if (won) profile.stats.gamesWon++;
+    if (!profile) return [];
+    const s = profile.stats;
+    s.gamesPlayed++;
+    if (won) s.gamesWon++;
+    s.streak = won ? s.streak + 1 : 0;
+    s.bestStreak = Math.max(s.bestStreak, s.streak);
+    if (info.mode) s.modes[info.mode] = (s.modes[info.mode] ?? 0) + 1;
+    if (info.party) s.parties++;
+    if (info.party === "gagne") s.partiesWon++;
+    const seen = new Set(profile.succes);
+    const fresh = SUCCES.filter((x) => !seen.has(x.id) && succesDone(x, s)).map((x) => x.id);
+    profile.succes = [...seen, ...fresh];
     this.put(profile);
+    return fresh;
   }
 
   // ───────────── Hôte ─────────────
@@ -231,6 +250,8 @@ export class ProfileStore {
   resetStats(profileId: unknown): void {
     const profile = this.requireId(profileId);
     profile.stats = emptyStats();
+    profile.succes = [];
+    profile.avatar = allowedAvatar(profile.avatar);
     this.put(profile);
   }
 
@@ -342,6 +363,7 @@ export class ProfileStore {
         pin: raw.pin && typeof raw.pin.salt === "string" && typeof raw.pin.hash === "string" ? raw.pin : null,
         tokens: Array.isArray(raw.tokens) ? raw.tokens.filter((t) => typeof t === "string") : [],
         stats: { ...emptyStats(), ...(raw.stats ?? {}) },
+        succes: Array.isArray(raw.succes) ? raw.succes.filter((x) => typeof x === "string") : [],
         createdAt: Number(raw.createdAt) || this.now(),
         lastSeenAt: Number(raw.lastSeenAt) || this.now(),
         tampered: Boolean(raw.tampered),
@@ -353,6 +375,8 @@ export class ProfileStore {
         tamperedCount++;
         this.log(`  Profil « ${profile.name} » modifié à la main : bien essayé, sauvegarde effacée.`);
         profile.stats = emptyStats();
+        profile.succes = [];
+        profile.avatar = allowedAvatar(profile.avatar);
         profile.tampered = true;
       }
       profile.sig = this.sign(profile);

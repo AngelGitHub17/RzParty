@@ -49,8 +49,16 @@ export const AVATAR_HATS = {
   haut: "Haut-de-forme",
   chat: "Oreilles de chat",
   cornes: "Petites cornes",
+  helice: "Casquette à hélice",
+  toque: "Toque de chef",
+  sorcier: "Chapeau de sorcier",
+  fleurs: "Couronne de fleurs",
+  champignon: "Champignon",
+  aureole: "Auréole",
 } as const;
-export const AVATAR_EXTRAS = { aucun: "Aucun", lunettes: "Lunettes", echarpe: "Écharpe", moustache: "Moustache", papillon: "Nœud papillon", cape: "Cape" } as const;
+export const AVATAR_EXTRAS = { aucun: "Aucun", lunettes: "Lunettes", echarpe: "Écharpe", moustache: "Moustache", papillon: "Nœud papillon", cape: "Cape", medaille: "Médaille", ailes: "Ailes" } as const;
+/** Pièces à débloquer avec les succès : jamais portées par un bot, ni tirées « au hasard ». */
+export const REWARD_PIECES: ReadonlySet<string> = new Set(["helice", "toque", "sorcier", "fleurs", "champignon", "aureole", "medaille", "ailes"]);
 /** Motif sur le corps (dans la couleur d'accent, ou plus clair pour le ventre). */
 export const AVATAR_PATTERNS = { aucun: "Aucun", ventre: "Ventre clair", taches: "Taches", rayures: "Rayures" } as const;
 
@@ -144,6 +152,8 @@ export function normalizeAvatar(raw: unknown): Avatar {
   };
 }
 
+const free = (table: object) => Object.keys(table).filter((k) => !REWARD_PIECES.has(k));
+
 /** Avatar au hasard (bouton « Au hasard », bots). */
 export function randomAvatar(random: () => number): Avatar {
   const one = <T,>(list: readonly T[]) => list[Math.floor(random() * list.length)]!;
@@ -156,8 +166,8 @@ export function randomAvatar(random: () => number): Avatar {
     shape: one(Object.keys(AVATAR_SHAPES) as AvatarShape[]),
     eyes: one(Object.keys(AVATAR_EYES) as AvatarEyes[]),
     mouth: one(Object.keys(AVATAR_MOUTHS) as AvatarMouth[]),
-    hat: random() < 0.6 ? one(Object.keys(AVATAR_HATS) as AvatarHat[]) : "aucun",
-    extra: random() < 0.4 ? one(Object.keys(AVATAR_EXTRAS) as AvatarExtra[]) : "aucun",
+    hat: random() < 0.6 ? one(free(AVATAR_HATS) as AvatarHat[]) : "aucun",
+    extra: random() < 0.4 ? one(free(AVATAR_EXTRAS) as AvatarExtra[]) : "aucun",
     pattern: random() < 0.35 ? one(Object.keys(AVATAR_PATTERNS) as AvatarPattern[]) : "aucun",
   };
 }

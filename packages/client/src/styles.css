@@ -6650,3 +6650,111 @@ button.bluff__option {
     font-size: clamp(2.2rem, 3.6vw, 3.4rem);
   }
 }
+
+/* Succès */
+.thumb--locked svg {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+.succes {
+  display: grid;
+  gap: 8px;
+}
+.succes__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.succes__item {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 72px;
+  padding: 8px 12px;
+  border-radius: var(--radius-s);
+  background: var(--cloud);
+}
+.succes__item.is-done {
+  background: #fff1c4;
+}
+.succes__item:not(.is-done) .succes__icon,
+.succes__item:not(.is-done) .succes__reward svg {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+.succes__icon {
+  font-size: 1.7rem;
+  text-align: center;
+}
+.succes__text {
+  display: grid;
+  gap: 2px;
+  line-height: 1.25;
+}
+.succes__bar {
+  height: 7px;
+  margin-top: 3px;
+  border-radius: 999px;
+  background: #fff;
+  overflow: hidden;
+}
+.succes__bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--go);
+}
+.succes__reward {
+  display: grid;
+  justify-items: center;
+  max-width: 92px;
+  font-size: 0.85rem;
+  line-height: 1.15;
+  text-align: center;
+}
+.succes-toasts {
+  position: fixed;
+  z-index: 60;
+  top: 76px;
+  left: 50%;
+  display: grid;
+  gap: 8px;
+  width: min(360px, calc(100vw - 24px));
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.succes-toast {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  padding: 8px 18px 8px 12px;
+  border-radius: var(--radius-m);
+  background: #2b2160;
+  color: #fff;
+  box-shadow: 0 8px 24px rgb(20 12 60 / 35%);
+  animation: succes-in 380ms ease-out;
+}
+.succes-toast > span {
+  display: grid;
+  line-height: 1.3;
+}
+.succes-toast strong {
+  color: #ffe58a;
+  font-size: 1.2rem;
+}
+@keyframes succes-in {
+  from {
+    opacity: 0;
+    transform: translateY(-24px) scale(0.9);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .succes-toast {
+    animation: none;
+  }
+}

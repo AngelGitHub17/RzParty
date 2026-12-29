@@ -330,6 +330,84 @@ function buildHat(avatar: Avatar, head: Head, accent: THREE.Color): THREE.Object
       }
       return g;
     }
+    case "helice": {
+      const cap = buildHat({ ...avatar, hat: "casquette" }, head, accent);
+      if (cap) g.add(cap);
+      const y = square ? head.top + 0.1 : head.y + r * 1.18;
+      g.add(place(new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, r * 0.35, 8), toon(INK)), 0, y + r * 0.15, 0));
+      for (const side of [-1, 1]) {
+        const blade = new THREE.Mesh(new THREE.SphereGeometry(r * 0.3, 16, 10), toon(side < 0 ? 0xffc83d : 0xf0483e));
+        blade.scale.set(1, 0.14, 0.4);
+        blade.rotation.x = side * 0.3;
+        g.add(outlined(place(blade, side * r * 0.3, y + r * 0.34, 0)));
+      }
+      g.add(place(new THREE.Mesh(new THREE.SphereGeometry(r * 0.08, 12, 8), toon(INK)), 0, y + r * 0.36, 0));
+      return g;
+    }
+    case "toque": {
+      const y = square ? head.top - 0.02 : head.top - r * 0.2;
+      g.add(outlined(place(new THREE.Mesh(new THREE.CylinderGeometry(r * 0.68, r * 0.66, r * 0.36, 28), mat), 0, y + r * 0.18, 0)));
+      g.add(outlined(place(new THREE.Mesh(new THREE.SphereGeometry(r * 0.55, 24, 16), white), 0, y + r * 0.72, 0)));
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2 + 0.3;
+        g.add(outlined(place(new THREE.Mesh(new THREE.SphereGeometry(r * 0.34, 18, 12), white), Math.sin(a) * r * 0.5, y + r * 0.66, Math.cos(a) * r * 0.5)));
+      }
+      return g;
+    }
+    case "sorcier": {
+      const y = square ? head.top : head.top - r * 0.14;
+      g.add(outlined(place(new THREE.Mesh(new THREE.CylinderGeometry(r * 1.2, r * 1.2, 0.03, 32), mat), 0, y, 0)));
+      g.add(outlined(place(new THREE.Mesh(new THREE.CylinderGeometry(r * 0.36, r * 0.68, r * 0.75, 28), mat), 0, y + r * 0.38, 0)));
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(r * 0.36, r * 0.85, 24), mat);
+      tip.rotation.z = -0.5;
+      g.add(outlined(place(tip, r * 0.18, y + r * 1.05, 0)));
+      g.add(place(new THREE.Mesh(new THREE.CylinderGeometry(r * 0.64, r * 0.7, r * 0.17, 28), toon(0xffc83d)), 0, y + r * 0.12, 0));
+      return g;
+    }
+    case "fleurs": {
+      const flowers = 8;
+      const ring = r * (square ? 1.08 : 0.86);
+      const y = square ? head.top - 0.03 : head.y + r * 0.62;
+      for (let i = 0; i < flowers; i++) {
+        const a = (i / flowers) * Math.PI * 2;
+        const flower = new THREE.Group();
+        const petal = toon(i % 4 === 0 ? 0xffffff : i % 2 ? 0xf45fae : accent);
+        for (let k = 0; k < 5; k++) {
+          const p = (k / 5) * Math.PI * 2;
+          const leaf = new THREE.Mesh(new THREE.SphereGeometry(r * 0.13, 12, 8), petal);
+          leaf.scale.z = 0.5;
+          flower.add(place(leaf, Math.cos(p) * r * 0.14, Math.sin(p) * r * 0.14, 0));
+        }
+        flower.add(place(new THREE.Mesh(new THREE.SphereGeometry(r * 0.1, 12, 8), toon(0xffc83d)), 0, 0, r * 0.05));
+        flower.position.set(Math.sin(a) * ring, y, Math.cos(a) * ring);
+        flower.rotation.y = a;
+        g.add(flower);
+      }
+      return g;
+    }
+    case "champignon": {
+      const y = square ? head.top - 0.04 : head.y + r * 0.42;
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(r * 1.3, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), mat);
+      dome.scale.y = square ? 0.72 : 0.86;
+      g.add(outlined(place(dome, 0, y, 0)));
+      g.add(place(new THREE.Mesh(new THREE.CylinderGeometry(r * 1.28, r * 1.1, r * 0.1, 32), toon(0xfff1dc)), 0, y - r * 0.04, 0));
+      const k = square ? 0.72 : 0.86;
+      for (const [a, up, size] of [[0.35, 0.55, 0.24], [-0.6, 0.85, 0.2], [1.7, 0.6, 0.24], [3, 0.75, 0.26], [-1.8, 0.5, 0.2], [0.2, 1.25, 0.2]] as const) {
+        const spot = new THREE.Mesh(new THREE.SphereGeometry(r * size, 16, 10), white);
+        const n = new THREE.Vector3(Math.sin(a) * Math.cos(up), Math.sin(up), Math.cos(a) * Math.cos(up));
+        spot.scale.z = 0.25;
+        spot.position.set(n.x * r * 1.29, y + n.y * r * 1.29 * k, n.z * r * 1.29);
+        spot.lookAt(spot.position.clone().add(n));
+        g.add(spot);
+      }
+      return g;
+    }
+    case "aureole": {
+      const halo = new THREE.Mesh(new THREE.TorusGeometry(r * 0.62, r * 0.09, 12, 36), flat(0xffd95a));
+      halo.rotation.x = Math.PI / 2 - 0.18;
+      g.add(outlined(place(halo, 0, head.top + r * 0.42, 0)));
+      return g;
+    }
     case "feuille": {
       const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.01, r * 0.4, 8), toon(0x4f8a2b));
       g.add(place(stem, 0, head.top + r * 0.18, 0));
@@ -385,6 +463,39 @@ function buildExtra(avatar: Avatar, head: Head, accent: THREE.Color, body: THREE
       const cape = new THREE.Mesh(new THREE.CylinderGeometry(shoulders, widest + 0.07, height, 32, 1, true, Math.PI / 2 + 0.25, Math.PI - 0.5), toon(accent));
       (cape.material as THREE.Material).side = THREE.DoubleSide;
       g.add(place(cape, 0, 0.03 + height / 2, -0.02));
+      return g;
+    }
+    case "medaille": {
+      const y = head.neck - 0.16 * s;
+      const front = avatar.shape === "carre" ? 0.22 : torso.radiusAt(y);
+      for (const side of [-1, 1]) {
+        const ribbon = new THREE.Mesh(new THREE.BoxGeometry(0.035 * s, 0.2 * s, 0.012), toon(accent));
+        ribbon.rotation.z = side * 0.42;
+        ribbon.rotation.x = -0.1;
+        g.add(place(ribbon, side * 0.045 * s, y + 0.08 * s, front + 0.012));
+      }
+      const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.065 * s, 0.065 * s, 0.022, 24), toon(0xffc83d));
+      disc.rotation.x = Math.PI / 2;
+      g.add(outlined(place(disc, 0, y - 0.02 * s, front + 0.025)));
+      g.add(place(new THREE.Mesh(new THREE.ShapeGeometry(starShape(0.042 * s, 0.018 * s)), flat(0xffffff)), 0, y - 0.02 * s, front + 0.038));
+      return g;
+    }
+    case "ailes": {
+      const y = torso.bottom + (torso.top - torso.bottom) * 0.62;
+      const back = torso.box ? torso.box.d / 2 : torso.radiusAt(y);
+      for (const side of [-1, 1]) {
+        const wing = new THREE.Group();
+        // Trois plumes en éventail, de la plus longue (en haut) à la plus courte.
+        [[0.34, 0.75, 0.1], [0.28, 0.3, 0.02], [0.2, -0.15, -0.05]].forEach(([length, tilt, up]) => {
+          const feather = new THREE.Mesh(new THREE.SphereGeometry(0.5, 18, 12), toon(0xffffff));
+          feather.scale.set(length!, 0.13, 0.05);
+          feather.rotation.z = tilt!;
+          wing.add(outlined(place(feather, Math.cos(tilt!) * length! * 0.45, up! + Math.sin(tilt!) * length! * 0.45, 0)));
+        });
+        wing.scale.set(side * 1.45, 1.45, 1);
+        wing.rotation.y = side * 0.2;
+        g.add(place(wing, side * 0.1, y, -back - 0.01));
+      }
       return g;
     }
     case "papillon": {

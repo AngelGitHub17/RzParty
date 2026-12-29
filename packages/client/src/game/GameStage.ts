@@ -8,7 +8,7 @@ import { comfortButton, openComfort } from "../ui/comfort.ts";
 import { openModeHelp } from "../ui/modePicker.ts";
 import { buzzPhone } from "../ui/prefs.ts";
 import { serverNow } from "./clock.ts";
-import { countBeep, fanfare, keepAwake, pop, unlockAudio, winRound, yourTurn } from "./sfx.ts";
+import { success, countBeep, fanfare, keepAwake, pop, unlockAudio, winRound, yourTurn } from "./sfx.ts";
 import { waitingFor } from "./turns.ts";
 import { BONUS_DIE_NAMES, BoardView, COIN } from "./BoardView.ts";
 import { WheelView } from "./WheelView.ts";
@@ -31,6 +31,7 @@ import { SoloView } from "./SoloView.ts";
 import { DefisView } from "./DefisView.ts";
 import { KermesseView } from "./KermesseView.ts";
 import { soireeBoard, soireeWinners } from "./soireeBoard.ts";
+import { announceSucces } from "../ui/succes.ts";
 import { DessinView } from "./DessinView.ts";
 import { BaratinView } from "./BaratinView.ts";
 
@@ -129,12 +130,14 @@ export class GameStage {
     socket.on("mg:state", this.onMgState);
     socket.on("mg:private", this.onMgPrivate);
     socket.on("room:reaction", this.onReaction);
+    socket.on("room:succes", this.onSucces);
   }
 
   destroy(): void {
     socket.off("mg:state", this.onMgState);
     socket.off("mg:private", this.onMgPrivate);
     socket.off("room:reaction", this.onReaction);
+    socket.off("room:succes", this.onSucces);
     this.releaseScreen();
     document.title = "RzParty";
     this.unmountView();
@@ -288,6 +291,14 @@ export class GameStage {
     document.body.append(bubble);
     pop();
     setTimeout(() => bubble.remove(), 2200);
+  };
+
+  private onSucces = ({ playerId, ids }: { playerId: string; ids: string[] }) => {
+    const p = this.room?.players.find((x) => x.id === playerId);
+    if (!p) return;
+    // Chacun voit les siens en détail ; l'écran commun montre ceux de tout le monde.
+    if (playerId === this.meId || this.layout === "tv") announceSucces(p, ids, playerId === this.meId);
+    if (playerId === this.meId) success();
   };
 
   private reactionBar(): HTMLElement {
